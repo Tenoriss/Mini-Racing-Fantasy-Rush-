@@ -157,6 +157,24 @@ const CAR_TABLE = [
   ['tractor-police', 'TRAKTOR POLISI', 'Aneh', 'Yang paling tidak perlu ada', 214, 1.25, 1.3, 1.0, 1.19, 152],
 ];
 
+/**
+ * Mobil yang sudah punya sprite tampak BELAKANG (`assets/cars/rear/`).
+ * Dipakai saat balapan karena kamera ada di belakang mobil; di garasi/menu
+ * tetap memakai sprite isometrik dari depan.
+ */
+export const REAR_CAR_IDS = new Set([
+  'sedan',
+  'sedan-sports',
+  'hatchback-sports',
+  'race',
+  'race-future',
+  'taxi',
+  'police',
+  'ambulance',
+  'firetruck',
+  'truck',
+]);
+
 export const CAR_STATS = Object.fromEntries(
   CAR_TABLE.map((row) => {
     const [
@@ -179,6 +197,7 @@ export const CAR_STATS = Object.fromEntries(
         klass,
         tagline,
         texture: `car_${id}`,
+        rearTexture: REAR_CAR_IDS.has(id) ? `car_${id}_rear` : null,
         maxSpeedKmh,
         accelerationMul,
         brakingMul,

@@ -42,6 +42,9 @@ const DECOR_WORLD_HEIGHT = 620;
 // Sprite isometrik mencakup seluruh panjang mobil, jadi digambar sedikit
 // lebih kecil dari lebar mobil "belakang" supaya proporsinya enak dilihat.
 const CAR_SPRITE_SCALE = 0.82;
+// Sprite belakang punya bayangan menyatu + sedikit ruang kosong di tepi,
+// jadi skala tampilnya dibesarkan sedikit.
+const CAR_REAR_SCALE = 1.0;
 
 const DECOR_POOL_SIZE = 72;
 const GATE_POOL_SIZE = 3;
@@ -208,18 +211,25 @@ export default class RaceScene extends Phaser.Scene {
   }
 
   createPlayerSprite() {
+    // Di balapan pakai sprite tampak BELAKANG (kamera ada di belakang mobil).
+    // Kalau mobilnya belum punya, jatuh balik ke sprite isometrik depan.
+    this.playerTexture = this.carConfig.rearTexture || this.carConfig.texture;
+    this.hasBakedShadow = Boolean(this.carConfig.rearTexture);
+
     const scale = this.camera.cameraDepth / this.camera.playerZ;
-    const width = ROAD.carWorldWidth * scale * (GAME.width / 2) * CAR_SPRITE_SCALE;
-    const source = this.textures.get(this.carConfig.texture).getSourceImage();
+    const spriteScale = this.hasBakedShadow ? CAR_REAR_SCALE : CAR_SPRITE_SCALE;
+    const width = ROAD.carWorldWidth * scale * (GAME.width / 2) * spriteScale;
+    const source = this.textures.get(this.playerTexture).getSourceImage();
     const height = width * (source.height / source.width);
 
     this.playerSprite = this.add
-      .image(GAME.width / 2, GAME.height, this.carConfig.texture)
+      .image(GAME.width / 2, GAME.height, this.playerTexture)
       .setOrigin(0.5, 1)
       .setDepth(60);
     this.playerSprite.setDisplaySize(width, height);
 
-    // Bayangan elips di bawah mobil supaya terlihat menapak di aspal.
+    // Bayangan elips di bawah mobil. Sprite belakang sudah punya bayangan
+    // sendiri (menyatu dengan gambarnya), jadi tidak digambar dua kali.
     this.carShadow = this.add.graphics().setDepth(59);
   }
 
@@ -641,13 +651,14 @@ export default class RaceScene extends Phaser.Scene {
     this.playerSprite.setRotation(this.player.visualTilt);
 
     const shadowW = this.playerSprite.displayWidth;
+    const shadowY = this.hasBakedShadow ? y - 6 : y - 14;
     this.carShadow.clear();
     this.carShadow.fillStyle(0x04060c, 0.18);
-    this.carShadow.fillEllipse(x, y - 14, shadowW * 1.06, shadowW * 0.34);
+    this.carShadow.fillEllipse(x, shadowY, shadowW * 1.06, shadowW * 0.34);
     this.carShadow.fillStyle(0x04060c, 0.22);
-    this.carShadow.fillEllipse(x, y - 14, shadowW * 0.78, shadowW * 0.24);
+    this.carShadow.fillEllipse(x, shadowY, shadowW * 0.78, shadowW * 0.24);
     this.carShadow.fillStyle(0x04060c, 0.26);
-    this.carShadow.fillEllipse(x, y - 14, shadowW * 0.52, shadowW * 0.16);
+    this.carShadow.fillEllipse(x, shadowY, shadowW * 0.52, shadowW * 0.16);
   }
 
   updateParallax(dt, segment) {

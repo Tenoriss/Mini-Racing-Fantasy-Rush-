@@ -6,7 +6,7 @@
  */
 
 import Phaser from 'phaser';
-import { CAR_STATS, FONTS } from '../config/gameConfig.js';
+import { CAR_STATS, FONTS, REAR_CAR_IDS } from '../config/gameConfig.js';
 
 const IMAGES = {
   sky_sky_island: 'assets/environment/sky_sky_island.png',
@@ -65,6 +65,11 @@ export default class BootScene extends Phaser.Scene {
 
     for (const [key, path] of Object.entries(IMAGES)) {
       this.load.image(key, path);
+    }
+
+    // Sprite tampak belakang khusus untuk balapan (lihat REAR_CAR_IDS).
+    for (const id of REAR_CAR_IDS) {
+      this.load.image(`car_${id}_rear`, `assets/cars/rear/car_${id}_rear.png`);
     }
 
     this.load.on('progress', (value) => this.setProgress(value));
