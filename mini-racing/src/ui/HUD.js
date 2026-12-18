@@ -21,8 +21,9 @@ const VALUE_STYLE = {
 };
 
 export default class HUD {
-  constructor(scene) {
+  constructor(scene, { trackName = 'SKY ISLAND' } = {}) {
     this.scene = scene;
+    this.trackName = trackName;
     this.root = scene.add.container(0, 0).setDepth(120);
     this.values = {};
     this.lastText = {};
@@ -33,7 +34,6 @@ export default class HUD {
     this.buildHint();
     this.buildLapFlash();
     this.buildNotice();
-    this.buildFinishPanel();
   }
 
   panel(g, x, y, w, h, radius = 12) {
@@ -72,7 +72,7 @@ export default class HUD {
     this.root.add(g);
 
     const name = this.scene.add
-      .text(x + w - 16, 34, 'SKY ISLAND', {
+      .text(x + w - 16, 34, this.trackName, {
         fontFamily: `"${FONTS.display}", sans-serif`,
         fontSize: '15px',
         fontStyle: '700',
@@ -150,62 +150,6 @@ export default class HUD {
     });
   }
 
-  buildFinishPanel() {
-    const w = 520;
-    const h = 250;
-    const x = (GAME.width - w) / 2;
-    const y = (GAME.height - h) / 2 - 20;
-
-    this.finish = this.scene.add.container(0, 0).setDepth(130).setVisible(false).setAlpha(0);
-
-    const g = this.scene.add.graphics();
-    g.fillStyle(0x04060f, 0.86);
-    g.fillRoundedRect(x, y, w, h, 18);
-    g.lineStyle(1.5, 0x35e3ff, 0.45);
-    g.strokeRoundedRect(x, y, w, h, 18);
-
-    const title = this.scene.add
-      .text(GAME.width / 2, y + 34, 'RACE SELESAI', {
-        fontFamily: `"${FONTS.display}", sans-serif`,
-        fontSize: '30px',
-        fontStyle: '700',
-        color: '#eaf7ff',
-      })
-      .setOrigin(0.5);
-
-    const totalLabel = this.scene.add
-      .text(GAME.width / 2, y + 92, 'TOTAL WAKTU', LABEL_STYLE)
-      .setOrigin(0.5);
-    this.finishTotal = this.scene.add
-      .text(GAME.width / 2, y + 126, '00:00.00', {
-        fontFamily: `"${FONTS.display}", sans-serif`,
-        fontSize: '38px',
-        fontStyle: '700',
-        color: '#35e3ff',
-      })
-      .setOrigin(0.5);
-
-    this.finishBest = this.scene.add
-      .text(GAME.width / 2, y + 176, 'LAP TERBAIK --:--.--', {
-        fontFamily: `"${FONTS.body}", sans-serif`,
-        fontSize: '16px',
-        fontStyle: '600',
-        color: 'rgba(234,247,255,0.82)',
-      })
-      .setOrigin(0.5);
-
-    const restart = this.scene.add
-      .text(GAME.width / 2, y + 212, 'TEKAN  R  UNTUK MENGULANG', {
-        fontFamily: `"${FONTS.body}", sans-serif`,
-        fontSize: '14px',
-        fontStyle: '600',
-        color: '#ff3f96',
-      })
-      .setOrigin(0.5);
-
-    this.finish.add([g, title, totalLabel, this.finishTotal, this.finishBest, restart]);
-  }
-
   set(key, value) {
     if (this.lastText[key] === value) return;
     this.lastText[key] = value;
@@ -244,16 +188,4 @@ export default class HUD {
     });
   }
 
-  showFinish({ totalTime, bestLap }) {
-    this.finishTotal.setText(formatTime(totalTime));
-    this.finishBest.setText(
-      bestLap === null ? 'LAP TERBAIK --:--.--' : `LAP TERBAIK ${formatTime(bestLap)}`,
-    );
-    this.finish.setVisible(true);
-    this.scene.tweens.add({ targets: this.finish, alpha: 1, duration: 450 });
-  }
-
-  hideFinish() {
-    this.finish.setVisible(false).setAlpha(0);
-  }
 }

@@ -9,9 +9,11 @@ import Phaser from 'phaser';
 import { FONTS } from '../config/gameConfig.js';
 
 const IMAGES = {
-  sky: 'assets/environment/sky_sky_island.png',
-  hills: 'assets/environment/hills_sky_island.png',
-  trees: 'assets/environment/trees_sky_island.png',
+  sky_sky_island: 'assets/environment/sky_sky_island.png',
+  hills_sky_island: 'assets/environment/hills_sky_island.png',
+  sky_crystal_canyon: 'assets/environment/sky_crystal_canyon.png',
+  hills_crystal_canyon: 'assets/environment/hills_crystal_canyon.png',
+  trees_sky_island: 'assets/environment/trees_sky_island.png',
   player_straight: 'assets/cars/player_straight.png',
   player_left: 'assets/cars/player_left.png',
   player_right: 'assets/cars/player_right.png',
@@ -57,7 +59,7 @@ export default class BootScene extends Phaser.Scene {
     this.setStatus('MENYIAPKAN MESIN...');
     this.whenFontsReady(3000).then(() => {
       this.setProgress(1);
-      this.scene.start('RaceScene');
+      this.scene.start('MainMenuScene');
     });
   }
 

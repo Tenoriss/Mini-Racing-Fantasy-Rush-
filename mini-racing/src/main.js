@@ -6,7 +6,12 @@
 import Phaser from 'phaser';
 import { GAME } from './config/gameConfig.js';
 import BootScene from './scenes/BootScene.js';
+import MainMenuScene from './scenes/MainMenuScene.js';
+import GarageScene from './scenes/GarageScene.js';
+import TrackSelectionScene from './scenes/TrackSelectionScene.js';
 import RaceScene from './scenes/RaceScene.js';
+import PauseScene from './scenes/PauseScene.js';
+import ResultScene from './scenes/ResultScene.js';
 
 import '@fontsource/orbitron/latin-700.css';
 import '@fontsource/orbitron/latin-900.css';
@@ -38,7 +43,15 @@ const config = {
   input: {
     activePointers: 1,
   },
-  scene: [BootScene, RaceScene],
+  scene: [
+    BootScene,
+    MainMenuScene,
+    GarageScene,
+    TrackSelectionScene,
+    RaceScene,
+    PauseScene,
+    ResultScene,
+  ],
   banner: false,
 };
 

@@ -27,7 +27,7 @@ export default class Speedometer {
     this.needle = scene.add.graphics();
 
     this.valueText = scene.add
-      .text(0, radius * 0.46, '0', {
+      .text(0, radius * 0.3, '0', {
         fontFamily: `"${FONTS.display}", sans-serif`,
         fontSize: '40px',
         fontStyle: '700',
@@ -36,7 +36,7 @@ export default class Speedometer {
       .setOrigin(0.5);
 
     this.unitText = scene.add
-      .text(0, radius * 0.75, 'KM/JAM', {
+      .text(0, radius * 0.62, 'KM/JAM', {
         fontFamily: `"${FONTS.body}", sans-serif`,
         fontSize: '13px',
         fontStyle: '600',

@@ -69,11 +69,56 @@ export const CHECKPOINT = {
   refill: 22, // nitro yang didapat setiap melewati gerbang
 };
 
-export const TRACK = {
-  id: 'sky-island',
-  name: 'SKY ISLAND',
-  laps: 3,
+/**
+ * Daftar trek. Layout sirkuit ada di TrackSystem, tampilan & palet ada di sini.
+ * Menambah trek = tambah entri di sini + satu builder di TrackSystem.
+ */
+export const TRACKS = {
+  'sky-island': {
+    id: 'sky-island',
+    name: 'SKY ISLAND',
+    subtitle: 'Pulau melayang saat senja',
+    difficulty: 1,
+    laps: 3,
+    sky: 'sky_sky_island',
+    hills: 'hills_sky_island',
+    trees: 'trees_sky_island',
+    treesTint: 0xffffff,
+    palette: {
+      roadLight: 0x2b3050,
+      roadDark: 0x242942,
+      grassLight: 0x14403c,
+      grassDark: 0x0f3331,
+      rumbleLight: 0x35e3ff,
+      rumbleDark: 0xff3f96,
+      lane: 0xd8e4ff,
+      fog: 0x2a2344,
+    },
+  },
+  'crystal-canyon': {
+    id: 'crystal-canyon',
+    name: 'CRYSTAL CANYON',
+    subtitle: 'Ngarai kristal tengah malam',
+    difficulty: 2,
+    laps: 3,
+    sky: 'sky_crystal_canyon',
+    hills: 'hills_crystal_canyon',
+    trees: 'trees_sky_island',
+    treesTint: 0x9fb0ff,
+    palette: {
+      roadLight: 0x3a2a44,
+      roadDark: 0x2f2238,
+      grassLight: 0x3a1f3a,
+      grassDark: 0x2c1830,
+      rumbleLight: 0xffc247,
+      rumbleDark: 0x9b5cff,
+      lane: 0xffe9c7,
+      fog: 0x301f3a,
+    },
+  },
 };
+
+export const DEFAULT_TRACK = 'sky-island';
 
 /**
  * Statistik mobil. maxSpeedKmh hanya untuk tampilan; fisika memakai fraksi.
@@ -83,14 +128,42 @@ export const CAR_STATS = {
   skyRider: {
     id: 'sky-rider',
     name: 'SKY RIDER',
+    tagline: 'Seimbang, aman untuk pemula',
     maxSpeedKmh: 320, // tanpa nitro; dengan nitro bisa mencapai ~440
     accelerationMul: 1.0,
     brakingMul: 1.0,
     steeringMul: 1.0,
     handling: 1.0,
     nitroCapacity: 100,
+    tint: 0xffffff,
+  },
+  phantom: {
+    id: 'phantom',
+    name: 'PHANTOM',
+    tagline: 'Tercepat, tapi susah dikendalikan',
+    maxSpeedKmh: 352,
+    accelerationMul: 0.94,
+    brakingMul: 0.84,
+    steeringMul: 0.84,
+    handling: 0.88,
+    nitroCapacity: 84,
+    tint: 0xff8ad0,
+  },
+  titan: {
+    id: 'titan',
+    name: 'TITAN',
+    tagline: 'Lebih lambat, paling stabil',
+    maxSpeedKmh: 292,
+    accelerationMul: 1.18,
+    brakingMul: 1.26,
+    steeringMul: 1.14,
+    handling: 1.22,
+    nitroCapacity: 132,
+    tint: 0x9dffd8,
   },
 };
+
+export const DEFAULT_CAR = 'skyRider';
 
 export const CONTROLS = {
   throttle: ['W', 'UP'],

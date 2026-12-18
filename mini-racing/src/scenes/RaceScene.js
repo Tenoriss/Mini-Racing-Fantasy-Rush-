@@ -15,15 +15,17 @@ import Phaser from 'phaser';
 import {
   CAR_STATS,
   CHECKPOINT,
+  DEFAULT_CAR,
+  DEFAULT_TRACK,
   GAME,
   HORIZON_Y,
   NITRO,
   PALETTE,
   ROAD,
-  TRACK,
+  TRACKS,
 } from '../config/gameConfig.js';
 import { buildTrack } from '../systems/TrackSystem.js';
-import RoadSystem, { COLOR_BANDS } from '../systems/RoadSystem.js';
+import RoadSystem from '../systems/RoadSystem.js';
 import CameraSystem from '../systems/CameraSystem.js';
 import NitroSystem from '../systems/NitroSystem.js';
 import CollisionSystem from '../systems/CollisionSystem.js';
@@ -41,19 +43,33 @@ const DECOR_POOL_SIZE = 72;
 const GATE_POOL_SIZE = 3;
 const SKY_LAYER_H = 336;
 const TREE_LAYER_H = 240;
-const GAUGE_MAX = Math.round((CAR_STATS.skyRider.maxSpeedKmh * NITRO.boostMultiplier) / 20) * 20;
 
 export default class RaceScene extends Phaser.Scene {
   constructor() {
     super('RaceScene');
   }
 
+  init(data) {
+    this.trackId = data?.trackId && TRACKS[data.trackId] ? data.trackId : DEFAULT_TRACK;
+    this.carId = data?.carId && CAR_STATS[data.carId] ? data.carId : DEFAULT_CAR;
+  }
+
   create() {
-    this.track = buildTrack(TRACK.id);
-    this.road = new RoadSystem(this.track);
+    this.trackConfig = TRACKS[this.trackId];
+    this.carConfig = CAR_STATS[this.carId];
+    this.gaugeMax =
+      Math.round((this.carConfig.maxSpeedKmh * NITRO.boostMultiplier) / 20) * 20;
+
+    const layout = buildTrack(this.trackId);
+    this.track = layout;
+    this.road = new RoadSystem({ ...layout, palette: this.trackConfig.palette });
     this.camera = new CameraSystem(GAME.width, GAME.height);
-    this.player = new PlayerCar(CAR_STATS.skyRider);
-    this.nitro = new NitroSystem();
+    this.player = new PlayerCar(this.carConfig);
+    this.nitro = new NitroSystem({
+      ...NITRO,
+      capacity: this.carConfig.nitroCapacity,
+      startAmount: this.carConfig.nitroCapacity,
+    });
     this.collisions = new CollisionSystem();
     this.inputManager = new InputManager(this);
     this.effects = new EffectsSystem(this);
@@ -63,13 +79,18 @@ export default class RaceScene extends Phaser.Scene {
     this.lapStart = 0;
     this.lap = 1;
     this.lastLap = null;
-    this.bestLap = getBestLap(TRACK.id);
+    this.bestLap = getBestLap(this.trackId);
     this.started = false;
     this.finished = false;
     this.parallaxHill = 0;
     this.parallaxTree = 0;
     this.checkpointDone = this.road.checkpoints.map(() => false);
+    this.lapTimes = [];
+    this.raceBestLap = null;
+    this.isRecord = false;
+    this.finishTimer = 0;
     this.lastNoticeAt = -999;
+    this.raceData = { trackId: this.trackId, carId: this.carId };
 
     this._pts = [
       { x: 0, y: 0 },
@@ -86,7 +107,7 @@ export default class RaceScene extends Phaser.Scene {
     this.createPlayerSprite();
     this.createUi();
 
-    this.restartKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.R);
+    this.pauseKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
 
     this.player.reset(0, this.road.elevationAt(0));
     this.camera.reset(this.player, this.trackLength);
@@ -102,11 +123,16 @@ export default class RaceScene extends Phaser.Scene {
   /* ---------------------------------------------------------------- */
 
   createBackground() {
-    this.sky = this.add.image(0, 0, 'sky').setOrigin(0, 0).setDepth(0);
+    this.sky = this.add.image(0, 0, this.trackConfig.sky).setOrigin(0, 0).setDepth(0);
     this.sky.setDisplaySize(GAME.width, GAME.height);
 
-    this.hills = this.createParallaxLayer('hills', HORIZON_Y + 2, SKY_LAYER_H, 1);
-    this.trees = this.createParallaxLayer('trees', HORIZON_Y + 6, TREE_LAYER_H, 2);
+    this.hills = this.createParallaxLayer(this.trackConfig.hills, HORIZON_Y + 2, SKY_LAYER_H, 1);
+    this.trees = this.createParallaxLayer(this.trackConfig.trees, HORIZON_Y + 6, TREE_LAYER_H, 2);
+    if (this.trackConfig.treesTint) {
+      const tint = this.trackConfig.treesTint;
+      this.trees.back.setTint(tint);
+      this.trees.front.setTint(tint);
+    }
   }
 
   /** Dua gambar berdampingan dipakai sebagai pengganti tile (bebas tekstur NPOT). */
@@ -137,14 +163,14 @@ export default class RaceScene extends Phaser.Scene {
    */
   buildFogTable() {
     const count = ROAD.drawDistance;
-    const fog = PALETTE.fog;
+    const fog = this.trackConfig.palette.fog ?? PALETTE.fog;
     this.fogTable = [];
 
     for (let n = 0; n < count; n += 1) {
       const distance = n / (count - 1);
       const amount = clamp(1 - exponentialFog(distance, 3.0), 0, 1) * 0.92;
       this.fogTable.push(
-        COLOR_BANDS.map((band) => ({
+        this.road.colors.map((band) => ({
           road: mixColor(band.road, fog, amount),
           grass: mixColor(band.grass, fog, amount),
           rumble: mixColor(band.rumble, fog, amount),
@@ -188,22 +214,29 @@ export default class RaceScene extends Phaser.Scene {
       .setOrigin(0.5, 1)
       .setDepth(60);
     this.playerSprite.setDisplaySize(width, height);
+    if (this.carConfig.tint) this.playerSprite.setTint(this.carConfig.tint);
   }
 
   createUi() {
-    this.hud = new HUD(this);
-    this.speedo = new Speedometer(this, GAME.width - 128, GAME.height - 118, {
+    this.hud = new HUD(this, { trackName: this.trackConfig.name });
+    this.speedo = new Speedometer(this, GAME.width - 140, GAME.height - 134, {
       radius: 104,
-      maxKmh: GAUGE_MAX,
-      redlineStart: CAR_STATS.skyRider.maxSpeedKmh,
+      maxKmh: this.gaugeMax,
+      redlineStart: this.carConfig.maxSpeedKmh,
     });
-    this.nitroBar = new NitroBar(this, 1002, 502, 30, 180);
+    this.nitroBar = new NitroBar(this, 954, 496, 30, 180);
   }
 
   hideBootOverlay() {
     const overlay = document.getElementById('boot-overlay');
     if (overlay) overlay.classList.add('hidden');
     window.__MR_READY = true;
+    this.events.off('resume', this.onResume, this);
+    this.events.on('resume', this.onResume, this);
+
+    window.__MR_SCENE = 'RaceScene';
+    window.__MR_TRACK = this.trackId;
+    window.__MR_CAR = this.carId;
   }
 
   exposeDebug() {
@@ -237,8 +270,14 @@ export default class RaceScene extends Phaser.Scene {
   update(time, delta) {
     const dt = Math.min(delta, 50) / 1000;
 
-    if (this.finished && Phaser.Input.Keyboard.JustDown(this.restartKey)) {
-      this.restartRace();
+    if (this.finished) {
+      this.finishTimer -= dt;
+      if (this.finishTimer <= 0) {
+        this.goToResults();
+        return;
+      }
+    } else if (Phaser.Input.Keyboard.JustDown(this.pauseKey)) {
+      this.pauseGame();
       return;
     }
 
@@ -314,7 +353,7 @@ export default class RaceScene extends Phaser.Scene {
 
     this.hud.update({
       lap: this.lap,
-      laps: TRACK.laps,
+      laps: this.trackConfig.laps,
       time: this.raceTime,
       lastLap: this.lastLap,
       bestLap: this.bestLap,
@@ -353,24 +392,43 @@ export default class RaceScene extends Phaser.Scene {
     }
   }
 
-  restartRace() {
-    this.hud.hideFinish();
-    this.scene.restart();
+  onResume() {
+    window.__MR_SCENE = 'RaceScene';
+  }
+
+  pauseGame() {
+    this.scene.launch('PauseScene', this.raceData);
+    this.scene.pause();
+  }
+
+  goToResults() {
+    this.scene.start('ResultScene', {
+      ...this.raceData,
+      totalTime: this.raceTime,
+      lapTimes: this.lapTimes,
+      bestLap: this.raceBestLap,
+      isRecord: this.isRecord,
+    });
   }
 
   handleLapComplete() {
     const lapTime = this.raceTime - this.lapStart;
     this.lastLap = lapTime;
-    const isRecord = setBestLap(TRACK.id, lapTime);
-    this.bestLap = getBestLap(TRACK.id);
+    this.lapTimes.push(lapTime);
+    this.raceBestLap = this.raceBestLap === null ? lapTime : Math.min(this.raceBestLap, lapTime);
+
+    const isRecord = setBestLap(this.trackId, lapTime);
+    this.isRecord = this.isRecord || isRecord;
+    this.bestLap = getBestLap(this.trackId);
     this.lapStart = this.raceTime;
     this.checkpointDone.fill(false);
 
     this.hud.flashLap(this.lap, lapTime, isRecord);
 
-    if (this.lap >= TRACK.laps) {
+    if (this.lap >= this.trackConfig.laps) {
       this.finished = true;
-      this.hud.showFinish({ totalTime: this.raceTime, bestLap: this.bestLap });
+      this.finishTimer = 1.6;
+      this.hud.flashNotice('BALAPAN SELESAI', '#ffd166');
     } else {
       this.lap += 1;
     }
@@ -450,7 +508,7 @@ export default class RaceScene extends Phaser.Scene {
 
       // Marka jalur (hanya kalau cukup lebar)
       if (w1 > 22) {
-        g.fillStyle(PALETTE.lane, 0.22);
+        g.fillStyle(this.road.laneColor, 0.22);
         const laneW1 = (w1 * 2) / ROAD.lanes;
         const laneW2 = (w2 * 2) / ROAD.lanes;
         const lw1 = w1 / 110;

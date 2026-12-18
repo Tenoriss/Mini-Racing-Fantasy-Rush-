@@ -1,7 +1,7 @@
 # MINI RACING: Fantasy Rush
 
 Game balapan arcade **pseudo-3D** (gaya OutRun) untuk browser, dibangun dengan **Phaser 3 + Vite + JavaScript ES Modules**.
-View kamera dari belakang mobil (chase cam), trek pertama: **SKY ISLAND**.
+Kamera chase dari belakang mobil, dua trek: **SKY ISLAND** (senja, tikungan lebar) dan **CRYSTAL CANYON** (malam, tikungan tajam).
 
 ---
 
@@ -15,7 +15,7 @@ npm install
 npm run dev
 ```
 
-Buka URL yang muncul (default `http://localhost:5173`). Dev server sudah bind ke `0.0.0.0`
+Buka URL yang muncul (default `http://localhost:5173`). Dev server bind ke `0.0.0.0`
 supaya bisa dibuka dari perangkat lain di jaringan yang sama.
 
 | Perintah | Fungsi |
@@ -23,12 +23,25 @@ supaya bisa dibuka dari perangkat lain di jaringan yang sama.
 | `npm run dev` | Jalankan dev server (hot reload) |
 | `npm run build` | Build produksi ke `dist/` |
 | `npm run preview` | Lihat hasil build |
-| `npm test` | Unit test (Node test runner, 27 tes) |
+| `npm test` | Unit test (Node test runner, 38 tes) |
 | `npm run assets` | Regenerasi aset placeholder ke `public/assets/` |
 
 ---
 
 ## Kontrol
+
+**Menu (Main Menu / Garasi / Pilih Trek / Jeda / Hasil)**
+
+| Tombol | Aksi |
+| --- | --- |
+| `↑` `↓` / `W` `S` | Pindah pilihan |
+| `ENTER` / `SPASI` | Konfirmasi |
+| `←` `→` / `A` `D` | Ganti trek / ganti mobil |
+| `ESC` | Kembali (dan jeda saat balapan) |
+
+Mouse juga bisa: klik kartu mobil/trek, klik item menu.
+
+**Saat balapan**
 
 | Tombol | Aksi |
 | --- | --- |
@@ -37,24 +50,43 @@ supaya bisa dibuka dari perangkat lain di jaringan yang sama.
 | `A` `D` / `←` `→` | Belok |
 | `SPASI` | Nitro (NOS) |
 | `SHIFT` | Drift (tahan sambil belok) |
-| `R` | Ulang balapan (saat panel finis tampil) |
+| `ESC` | Jeda (Lanjutkan / Ulangi / Menu Utama) |
 
-Balapan 3 lap. Waktu mulai berjalan saat mobil pertama kali bergerak.
-Lap terbaik disimpan di `localStorage` (Time Attack).
+Waktu mulai berjalan saat mobil pertama kali bergerak. Setelah lap terakhir, layar
+**HASIL** menampilkan total waktu, waktu tiap lap, dan penanda rekor baru.
+Lap terbaik disimpan per trek di `localStorage`.
 
 ### Mekanik
 
-- **Nitro** — tahan `SPASI`. Kecepatan maksimum naik 1.38× (320 → ~440 km/jam),
-  akselerasi 2×. Tangki penuh habis dalam ~3 detik. Terisi lambat saat diam,
+- **Nitro** — tahan `SPASI`. Kecepatan maksimum naik 1.38×, akselerasi 2×.
+  Tangki penuh habis dalam ~3 detik (kapasitas beda per mobil). Terisi lambat saat diam,
   **lebih cepat saat drift**, dan **+22 instan di setiap gerbang checkpoint**.
   Setelah habis, tunggu sampai terisi 12% sebelum bisa dipakai lagi.
 - **Drift** — tahan `SHIFT` sambil belok pada kecepatan > 30%. Setir jadi lebih
   tajam, gaya sentrifugal berkurang, kecepatan turun sedikit, dan nitro terisi.
   Mobil ikut miring + mengeluarkan asap.
-- **Checkpoint** — 3 gerbang neon per lap (25%, 50%, 75% trek). Melewatinya
-  mengisi nitro dan menampilkan notifikasi.
+- **Checkpoint** — 3 gerbang neon per lap (25%, 50%, 75% trek).
 - **Tabrakan** — keluar aspal membuat mobil melambat; menabrak dekorasi
   memotong kecepatan ke 35% + kamera bergetar + percikan.
+- **Progres** — mobil & trek terakhir yang dipilih disimpan di `localStorage`
+  (kunci `progress`), jadi menu langsung menampilkan pilihan terakhirmu.
+
+### Trek
+
+| ID | Nama | Laps | Kesulitan | Karakter |
+| --- | --- | --- | --- | --- |
+| `sky-island` | SKY ISLAND | 3 | 1/3 | Tanjakan landai, tikungan lebar, palet cyan–magenta |
+| `crystal-canyon` | CRYSTAL CANYON | 3 | 2/3 | Tikungan tajam, turunan panjang, palet amber–violet |
+
+### Mobil
+
+| ID | Nama | Max (km/j) | Aksel | Rem | Setir | Grip | Nitro |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `skyRider` | SKY RIDER | 320 | 1.00 | 1.00 | 1.00 | 1.00 | 100 |
+| `phantom` | PHANTOM | 352 | 0.94 | 0.84 | 0.84 | 0.88 | 84 |
+| `titan` | TITAN | 292 | 1.18 | 1.26 | 1.14 | 1.22 | 132 |
+
+Semua angka ada di `src/config/gameConfig.js` (`CAR_STATS`, `TRACKS`, `NITRO`, `DRIFT`, `PHYSICS`).
 
 ---
 
@@ -68,15 +100,20 @@ mini-racing/
 │   ├── cars/
 │   └── environment/
 ├── src/
-│   ├── main.js               # bootstrap Phaser
+│   ├── main.js               # bootstrap Phaser + daftar scene
 │   ├── style.css             # kerangka halaman + splash
-│   ├── config/gameConfig.js  # semua angka tuning (fisika, jalan, warna, mobil)
+│   ├── config/gameConfig.js  # semua angka tuning (fisika, jalan, warna, mobil, trek)
 │   ├── scenes/
-│   │   ├── BootScene.js      # memuat aset + menunggu font
-│   │   └── RaceScene.js      # loop balapan, rendering jalan
+│   │   ├── BootScene.js          # memuat aset + menunggu font
+│   │   ├── MainMenuScene.js      # menu utama + ringkasan progres
+│   │   ├── GarageScene.js        # 3 mobil, 6 bar statistik, pasang mobil
+│   │   ├── TrackSelectionScene.js# 2 kartu trek + pratinjau palet
+│   │   ├── RaceScene.js          # loop balapan, rendering jalan
+│   │   ├── PauseScene.js         # overlay jeda (lanjut / ulang / menu)
+│   │   └── ResultScene.js        # hasil: total waktu, per lap, rekor
 │   ├── systems/
 │   │   ├── TrackSystem.js    # definisi trek + checkpoint (modular)
-│   │   ├── RoadSystem.js     # geometri + proyeksi pseudo-3D
+│   │   ├── RoadSystem.js     # geometri + proyeksi pseudo-3D + palet per trek
 │   │   ├── CameraSystem.js   # chase cam, follow lateral, getaran
 │   │   ├── NitroSystem.js    # tangki NOS: drain, regen, boost
 │   │   ├── CollisionSystem.js# aspal licin + tabrakan dekorasi
@@ -86,12 +123,15 @@ mini-racing/
 │   │   ├── InputManager.js   # gabung semua sumber kontrol
 │   │   └── KeyboardController.js
 │   ├── ui/
-│   │   ├── HUD.js            # lap, waktu, notifikasi, panel finis
+│   │   ├── HUD.js            # lap, waktu, notifikasi
 │   │   ├── Speedometer.js    # busur kecepatan + zona redline
-│   │   └── NitroBar.js       # tangki NOS bersegmen
+│   │   ├── NitroBar.js       # tangki NOS bersegmen
+│   │   ├── Theme.js          # warna panel, tipografi, latar parallax menu
+│   │   └── MenuList.js       # daftar menu (keyboard + mouse)
 │   └── utils/
 │       ├── MathUtils.js
-│       └── StorageUtils.js
+│       ├── Progress.js       # mobil/trek terpilih
+│       └── StorageUtils.js   # localStorage aman
 ├── tests/                    # unit test (tanpa browser)
 └── tools/generate-assets.mjs # generator aset placeholder
 ```
@@ -121,9 +161,11 @@ Semua koordinat memakai acuan *bottom-center*, jadi pertahankan komposisi gambar
 
 | File | Ukuran | Catatan |
 | --- | --- | --- |
-| `environment/sky_sky_island.png` | 1280×720 | Latar langit penuh layar |
+| `environment/sky_sky_island.png` | 1280×720 | Latar langit penuh layar (senja) |
+| `environment/sky_crystal_canyon.png` | 1280×720 | Latar langit penuh layar (malam) |
 | `environment/hills_sky_island.png` | 1600×420 | **Tileable horizontal**, bagian bawah gelap |
-| `environment/trees_sky_island.png` | 1600×300 | **Tileable horizontal**, dasar menyatu cakrawala |
+| `environment/hills_crystal_canyon.png` | 1600×420 | **Tileable horizontal** |
+| `environment/trees_sky_island.png` | 1600×300 | **Tileable horizontal**; dipakai kedua trek (di-tint) |
 | `cars/player_straight.png` | 360×240 | Tampak belakang, transparan, roda menyentuh bawah |
 | `cars/player_left.png` / `player_right.png` | 360×240 | Varian miring saat belok |
 | `environment/decor_*.png` | ±200×300 | `crystal`, `rock`, `pillar`, `palm`, `banner` |
@@ -131,6 +173,9 @@ Semua koordinat memakai acuan *bottom-center*, jadi pertahankan komposisi gambar
 | `cars/fx_glow.png` | 128×128 | Glow nitro (blend additive) |
 | `cars/fx_particle.png` | 64×64 | Partikel asap/percikan |
 | `environment/fx_speedlines.png` | 1280×720 | Garis kecepatan saat nitro |
+
+Warna mobil dibuat dengan **tint** di atas satu set gambar (`tint` di `CAR_STATS`),
+jadi tiga mobil belum punya bodi unik — tinggal tambah gambar sendiri kapan saja.
 
 Tinggi dekorasi di dunia = 620 satuan (lihat `DECOR_WORLD_HEIGHT` di `RaceScene`),
 lebar mengikuti rasio gambar. Mau dekor lebih besar/kecil? Ubah angka itu saja.
@@ -143,11 +188,16 @@ lebar mengikuti rasio gambar. Mau dekor lebih besar/kecil? Ubah angka itu saja.
 | --- | --- | --- |
 | 1 | Fondasi proyek, jalan pseudo-3D, mobil, kontrol, speedometer, HUD | ✅ selesai |
 | 2 | Nitro, drift, tabrakan lengkap, checkpoint | ✅ selesai |
-| 3 | Menu utama, garasi, pemilihan trek, jeda, hasil | ⏳ berikutnya |
-| 4 | Time Attack + rekor, AI lawan | ⏳ |
+| 3 | Menu utama, garasi, pemilihan trek, jeda, hasil, trek kedua | ✅ selesai |
+| 4 | Time Attack penuh (ghost), AI lawan | ⏳ berikutnya |
 | 5 | Trek tambahan (modular) | ⏳ |
 | 6 | Kontrol smartphone (Socket.IO + QR) | ⏳ |
 | 7 | Multiplayer | ⏳ |
 
-Catatan: `handling` di `CAR_STATS` masih disiapkan untuk AI/tuning lanjutan.
-Nitro memakai `NITRO.capacity` di `gameConfig.js`.
+Catatan teknis:
+
+- `handling` di `CAR_STATS` dipakai untuk meredam gaya sentrifugal; `brakingMul`
+  dan `steeringMul` mengalikan `PHYSICS` di `PlayerCar`.
+- Nitro memakai `NITRO.capacity` sebagai default, tapi tiap mobil menimpanya
+  lewat `nitroCapacity`.
+- Trek kedua belum punya aset pohon sendiri: memakai `trees_sky_island` + tint biru.

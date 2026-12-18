@@ -67,20 +67,31 @@ function seededRandom(seed) {
 /* LANGIT                                                              */
 /* ------------------------------------------------------------------ */
 
-function drawSky() {
+function drawSky(variant = 'sky') {
   const W = 1280;
   const H = 720;
   const { canvas, ctx } = makeCanvas(W, H);
   const random = seededRandom(77);
 
+  const isCanyon = variant === 'canyon';
   const sky = ctx.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, '#06031a');
-  sky.addColorStop(0.22, '#150b36');
-  sky.addColorStop(0.42, '#331a5c');
-  sky.addColorStop(0.6, '#6a2f74');
-  sky.addColorStop(0.76, '#b85a7f');
-  sky.addColorStop(0.9, '#f19a72');
-  sky.addColorStop(1, '#ffc890');
+  if (isCanyon) {
+    sky.addColorStop(0, '#03040f');
+    sky.addColorStop(0.22, '#0b0a2a');
+    sky.addColorStop(0.42, '#1d1150');
+    sky.addColorStop(0.6, '#3d1f6b');
+    sky.addColorStop(0.76, '#7a2f74');
+    sky.addColorStop(0.9, '#c2587a');
+    sky.addColorStop(1, '#ff9f6e');
+  } else {
+    sky.addColorStop(0, '#06031a');
+    sky.addColorStop(0.22, '#150b36');
+    sky.addColorStop(0.42, '#331a5c');
+    sky.addColorStop(0.6, '#6a2f74');
+    sky.addColorStop(0.76, '#b85a7f');
+    sky.addColorStop(0.9, '#f19a72');
+    sky.addColorStop(1, '#ffc890');
+  }
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, W, H);
 
@@ -101,19 +112,19 @@ function drawSky() {
   const sunY = 372;
   void sunY;
   const glow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 300);
-  glow.addColorStop(0, 'rgba(255,240,200,0.95)');
-  glow.addColorStop(0.18, 'rgba(255,198,140,0.55)');
-  glow.addColorStop(0.5, 'rgba(255,140,130,0.18)');
-  glow.addColorStop(1, 'rgba(255,120,140,0)');
+  glow.addColorStop(0, isCanyon ? 'rgba(210,225,255,0.9)' : 'rgba(255,240,200,0.95)');
+  glow.addColorStop(0.18, isCanyon ? 'rgba(170,170,255,0.5)' : 'rgba(255,198,140,0.55)');
+  glow.addColorStop(0.5, isCanyon ? 'rgba(140,120,255,0.18)' : 'rgba(255,140,130,0.18)');
+  glow.addColorStop(1, isCanyon ? 'rgba(120,100,255,0)' : 'rgba(255,120,140,0)');
   ctx.fillStyle = glow;
   ctx.beginPath();
   ctx.arc(sunX, sunY, 300, 0, Math.PI * 2);
   ctx.fill();
 
   const sunBody = ctx.createRadialGradient(sunX - 14, sunY - 16, 6, sunX, sunY, 64);
-  sunBody.addColorStop(0, 'rgba(255,252,235,0.98)');
-  sunBody.addColorStop(0.65, 'rgba(255,225,180,0.95)');
-  sunBody.addColorStop(1, 'rgba(255,186,150,0.9)');
+  sunBody.addColorStop(0, isCanyon ? 'rgba(240,245,255,0.98)' : 'rgba(255,252,235,0.98)');
+  sunBody.addColorStop(0.65, isCanyon ? 'rgba(200,205,255,0.95)' : 'rgba(255,225,180,0.95)');
+  sunBody.addColorStop(1, isCanyon ? 'rgba(150,150,235,0.9)' : 'rgba(255,186,150,0.9)');
   ctx.fillStyle = sunBody;
   ctx.beginPath();
   ctx.arc(sunX, sunY, 62, 0, Math.PI * 2);
@@ -160,7 +171,7 @@ function drawSky() {
   ctx.fillStyle = haze;
   ctx.fillRect(0, H * 0.28, W, H * 0.72);
 
-  save(canvas, 'environment/sky_sky_island.png');
+  save(canvas, variant === 'canyon' ? 'environment/sky_crystal_canyon.png' : 'environment/sky_sky_island.png');
 }
 
 function drawFloatingIsland(ctx, x, y, scale, color) {
@@ -207,10 +218,11 @@ function drawFloatingIsland(ctx, x, y, scale, color) {
 /* LAPISAN PARALLAX                                                    */
 /* ------------------------------------------------------------------ */
 
-function drawHills() {
+function drawHills(variant = 'sky') {
   const W = 1600;
   const H = 420;
   const { canvas, ctx } = makeCanvas(W, H);
+  const canyon = variant === 'canyon';
 
   const ridge = (x, base, parts) =>
     base -
@@ -222,7 +234,7 @@ function drawHills() {
     [30, 5, 2.1],
     [16, 9, 4.4],
   ];
-  ctx.fillStyle = '#2b1c53';
+  ctx.fillStyle = canyon ? '#241145' : '#2b1c53';
   ctx.beginPath();
   ctx.moveTo(0, H);
   for (let x = 0; x <= W; x += 4) ctx.lineTo(x, ridge(x, H * 0.52, farParts));
@@ -237,8 +249,8 @@ function drawHills() {
     [12, 11, 0.3],
   ];
   const nearGradient = ctx.createLinearGradient(0, H * 0.45, 0, H);
-  nearGradient.addColorStop(0, '#1b1240');
-  nearGradient.addColorStop(1, '#0d0a24');
+  nearGradient.addColorStop(0, canyon ? '#1a0f38' : '#1b1240');
+  nearGradient.addColorStop(1, canyon ? '#0a0718' : '#0d0a24');
   ctx.fillStyle = nearGradient;
   ctx.beginPath();
   ctx.moveTo(0, H);
@@ -248,7 +260,7 @@ function drawHills() {
   ctx.fill();
 
   // Rim light cyan di puncak ridge dekat
-  ctx.strokeStyle = 'rgba(120,240,255,0.20)';
+  ctx.strokeStyle = canyon ? 'rgba(255,200,120,0.18)' : 'rgba(120,240,255,0.20)';
   ctx.lineWidth = 1.6;
   ctx.beginPath();
   for (let x = 0; x <= W; x += 4) {
@@ -264,7 +276,10 @@ function drawHills() {
     drawFloatingIsland(ctx, x, ridge(x, H * 0.52, farParts) - 24, 0.5, 'rgba(30,18,58,0.9)');
   }
 
-  save(canvas, 'environment/hills_sky_island.png');
+  save(
+    canvas,
+    canyon ? 'environment/hills_crystal_canyon.png' : 'environment/hills_sky_island.png',
+  );
 }
 
 function drawTrees() {
@@ -681,8 +696,10 @@ function drawDecorBanner() {
 
 /* ------------------------------------------------------------------ */
 
-drawSky();
-drawHills();
+drawSky('sky');
+drawSky('canyon');
+drawHills('sky');
+drawHills('canyon');
 drawTrees();
 
 for (const variant of ['straight', 'left', 'right']) drawCar(variant);

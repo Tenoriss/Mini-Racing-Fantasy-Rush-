@@ -87,7 +87,7 @@ export default class PlayerCar {
       steerStep *
       speedPercent *
       segment.curve *
-      ROAD.centrifugal *
+      (ROAD.centrifugal / (this.stats.handling || 1)) *
       (1 - this.driftAmount * PHYSICS.driftCentrifugal);
 
     // --- Gas / rem / melambat alami ---
@@ -99,7 +99,7 @@ export default class PlayerCar {
         (this.boost > 1 ? NITRO.boostAccel : 1);
       this.speed += accel * dt;
     } else if (input.brake) {
-      this.speed -= speedLimit * PHYSICS.braking * dt;
+      this.speed -= speedLimit * PHYSICS.braking * this.stats.brakingMul * dt;
     } else {
       this.speed -= speedLimit * PHYSICS.coastDecel * dt;
     }

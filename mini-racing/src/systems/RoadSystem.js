@@ -12,13 +12,15 @@
 import { ROAD, PALETTE } from '../config/gameConfig.js';
 import { percentRemaining, projectPoint } from '../utils/MathUtils.js';
 
-export const COLOR_BANDS = [
-  { road: PALETTE.roadLight, grass: PALETTE.grassLight, rumble: PALETTE.rumbleLight },
-  { road: PALETTE.roadDark, grass: PALETTE.grassDark, rumble: PALETTE.rumbleDark },
-];
-
 export default class RoadSystem {
   constructor(track) {
+    const palette = track.palette || PALETTE;
+    this.laneColor = palette.lane ?? PALETTE.lane;
+    this.colors = [
+      { road: palette.roadLight, grass: palette.grassLight, rumble: palette.rumbleLight },
+      { road: palette.roadDark, grass: palette.grassDark, rumble: palette.rumbleDark },
+    ];
+
     this.segmentLength = track.segmentLength || ROAD.segmentLength;
     this.trackLength = track.length;
     this.rumbleLength = ROAD.rumbleLength;
@@ -27,7 +29,7 @@ export default class RoadSystem {
       index,
       curve: source.curve,
       bandIndex: Math.floor(index / this.rumbleLength) % 2,
-      color: COLOR_BANDS[Math.floor(index / this.rumbleLength) % 2],
+      color: this.colors[Math.floor(index / this.rumbleLength) % 2],
       sprites: [],
       clip: 0,
       looped: false,

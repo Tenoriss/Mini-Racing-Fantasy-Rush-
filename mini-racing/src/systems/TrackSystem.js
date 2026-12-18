@@ -150,8 +150,35 @@ export function buildSkyIsland() {
   return track.build();
 }
 
+/** Trek kedua: CRYSTAL CANYON — tikungan lebih tajam, turunan panjang. */
+export function buildCrystalCanyon() {
+  const track = new TrackBuilder();
+
+  track.addStraight(LENGTH.SHORT);
+  track.addCurve(LENGTH.SHORT, CURVE.HARD, HILL.LOW);
+  track.addCurve(LENGTH.SHORT, -CURVE.HARD, HILL.LOW);
+  track.addHill(LENGTH.MEDIUM, HILL.HIGH);
+  track.addSCurves();
+  track.addCurve(LENGTH.MEDIUM, CURVE.MEDIUM, -HILL.MEDIUM);
+  track.addBumps();
+  track.addCurve(LENGTH.LONG, -CURVE.HARD, HILL.NONE);
+  track.addStraight(LENGTH.SHORT);
+  track.addHill(LENGTH.MEDIUM, -HILL.HIGH);
+  track.addSCurves();
+  track.addCurve(LENGTH.MEDIUM, CURVE.HARD, HILL.MEDIUM);
+  track.addBumps();
+  track.addStraight(LENGTH.MEDIUM);
+  track.addCurve(LENGTH.LONG, CURVE.MEDIUM, HILL.NONE);
+  track.addDownhillToEnd();
+
+  track.addCheckpoints([0.25, 0.5, 0.75]);
+  track.scatterDecor({ seed: 778899 });
+  return track.build();
+}
+
 const TRACK_BUILDERS = {
   'sky-island': buildSkyIsland,
+  'crystal-canyon': buildCrystalCanyon,
 };
 
 export function buildTrack(id) {
