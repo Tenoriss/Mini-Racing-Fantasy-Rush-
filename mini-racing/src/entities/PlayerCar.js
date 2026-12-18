@@ -41,10 +41,9 @@ export default class PlayerCar {
     return Math.round((this.speed / this.maxSpeed) * this.stats.maxSpeedKmh);
   }
 
-  get frameKey() {
-    if (this.steerInput < -0.1 || this.steer < -0.12) return 'player_left';
-    if (this.steerInput > 0.1 || this.steer > 0.12) return 'player_right';
-    return 'player_straight';
+  /** Tekstur sprite mobil (satu gambar isometrik per mobil). */
+  get textureKey() {
+    return this.stats.texture;
   }
 
   /** Rotasi visual mobil (lebih dramatis saat drift). */

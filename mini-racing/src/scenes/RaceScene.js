@@ -39,6 +39,10 @@ import { clamp, exponentialFog, lerp, mixColor, spriteScreenX } from '../utils/M
 import { getBestLap, setBestLap } from '../utils/StorageUtils.js';
 
 const DECOR_WORLD_HEIGHT = 620;
+// Sprite isometrik mencakup seluruh panjang mobil, jadi digambar sedikit
+// lebih kecil dari lebar mobil "belakang" supaya proporsinya enak dilihat.
+const CAR_SPRITE_SCALE = 0.82;
+
 const DECOR_POOL_SIZE = 72;
 const GATE_POOL_SIZE = 3;
 const SKY_LAYER_H = 336;
@@ -205,16 +209,18 @@ export default class RaceScene extends Phaser.Scene {
 
   createPlayerSprite() {
     const scale = this.camera.cameraDepth / this.camera.playerZ;
-    const width = ROAD.carWorldWidth * scale * (GAME.width / 2);
-    const source = this.textures.get('player_straight').getSourceImage();
+    const width = ROAD.carWorldWidth * scale * (GAME.width / 2) * CAR_SPRITE_SCALE;
+    const source = this.textures.get(this.carConfig.texture).getSourceImage();
     const height = width * (source.height / source.width);
 
     this.playerSprite = this.add
-      .image(GAME.width / 2, GAME.height, 'player_straight')
+      .image(GAME.width / 2, GAME.height, this.carConfig.texture)
       .setOrigin(0.5, 1)
       .setDepth(60);
     this.playerSprite.setDisplaySize(width, height);
-    if (this.carConfig.tint) this.playerSprite.setTint(this.carConfig.tint);
+
+    // Bayangan elips di bawah mobil supaya terlihat menapak di aspal.
+    this.carShadow = this.add.graphics().setDepth(59);
   }
 
   createUi() {
@@ -629,9 +635,17 @@ export default class RaceScene extends Phaser.Scene {
     const x = spriteScreenX(centerX, this.player.x, ROAD.roadWidth, scale, GAME.width);
     const y = Math.min(groundY + 6 + this.camera.bob * 0.7, GAME.height - 2);
 
-    this.playerSprite.setTexture(this.player.frameKey);
     this.playerSprite.setPosition(x, y);
     this.playerSprite.setRotation(this.player.visualTilt);
+
+    const shadowW = this.playerSprite.displayWidth;
+    this.carShadow.clear();
+    this.carShadow.fillStyle(0x04060c, 0.18);
+    this.carShadow.fillEllipse(x, y - 14, shadowW * 1.06, shadowW * 0.34);
+    this.carShadow.fillStyle(0x04060c, 0.22);
+    this.carShadow.fillEllipse(x, y - 14, shadowW * 0.78, shadowW * 0.24);
+    this.carShadow.fillStyle(0x04060c, 0.26);
+    this.carShadow.fillEllipse(x, y - 14, shadowW * 0.52, shadowW * 0.16);
   }
 
   updateParallax(dt, segment) {

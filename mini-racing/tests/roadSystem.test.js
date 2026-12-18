@@ -54,7 +54,7 @@ test('elevationAt menginterpolasi ketinggian', () => {
 test('proyeksi menghasilkan segmen terlihat yang valid', () => {
   const road = makeRoad();
   const camera = new CameraSystem(GAME.width, GAME.height);
-  const player = new PlayerCar(CAR_STATS.skyRider);
+  const player = new PlayerCar(CAR_STATS.sedan);
   player.z = 4000;
 
   const view = makeView(camera, player, 0);
@@ -77,7 +77,7 @@ test('proyeksi menghasilkan segmen terlihat yang valid', () => {
 
 test('mobil melaju saat gas ditahan dan berhenti total tanpa gas', () => {
   const road = makeRoad();
-  const player = new PlayerCar(CAR_STATS.skyRider);
+  const player = new PlayerCar(CAR_STATS.sedan);
   const segment = road.findSegment(player.z);
 
   for (let i = 0; i < 60; i += 1) {
@@ -95,7 +95,7 @@ test('mobil melaju saat gas ditahan dan berhenti total tanpa gas', () => {
 
 test('setir menggeser mobil dan dibatasi lebar jalan', () => {
   const road = makeRoad();
-  const player = new PlayerCar(CAR_STATS.skyRider);
+  const player = new PlayerCar(CAR_STATS.sedan);
   const segment = road.findSegment(player.z);
 
   for (let i = 0; i < 120; i += 1) {
@@ -107,12 +107,12 @@ test('setir menggeser mobil dan dibatasi lebar jalan', () => {
 
 test('kecepatan maksimum tidak pernah terlampaui', () => {
   const road = makeRoad();
-  const player = new PlayerCar(CAR_STATS.skyRider);
+  const player = new PlayerCar(CAR_STATS.sedan);
   const segment = road.findSegment(player.z);
 
   for (let i = 0; i < 2000; i += 1) {
     player.update(1 / 60, { throttle: true, brake: false, steer: 0 }, segment, road.trackLength);
   }
   assert.ok(player.speed <= ROAD.baseSpeed);
-  assert.equal(player.kmh, CAR_STATS.skyRider.maxSpeedKmh);
+  assert.equal(player.kmh, CAR_STATS.sedan.maxSpeedKmh);
 });

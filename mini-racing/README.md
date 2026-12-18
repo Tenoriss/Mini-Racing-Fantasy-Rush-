@@ -23,8 +23,9 @@ supaya bisa dibuka dari perangkat lain di jaringan yang sama.
 | `npm run dev` | Jalankan dev server (hot reload) |
 | `npm run build` | Build produksi ke `dist/` |
 | `npm run preview` | Lihat hasil build |
-| `npm test` | Unit test (Node test runner, 38 tes) |
-| `npm run assets` | Regenerasi aset placeholder ke `public/assets/` |
+| `npm test` | Unit test (Node test runner, 39 tes) |
+| `npm run assets` | Regenerasi aset lingkungan (langit, bukit, dekor, fx) |
+| `npm run cars <folder>` | Olah sprite mobil mentah (64×64) → `public/assets/cars/` |
 
 ---
 
@@ -80,11 +81,24 @@ Lap terbaik disimpan per trek di `localStorage`.
 
 ### Mobil
 
-| ID | Nama | Max (km/j) | Aksel | Rem | Setir | Grip | Nitro |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `skyRider` | SKY RIDER | 320 | 1.00 | 1.00 | 1.00 | 1.00 | 100 |
-| `phantom` | PHANTOM | 352 | 0.94 | 0.84 | 0.84 | 0.88 | 84 |
-| `titan` | TITAN | 292 | 1.18 | 1.26 | 1.14 | 1.22 | 132 |
+Ada **20 kendaraan**, semuanya memakai sprite voxel isometrik sendiri
+(`public/assets/cars/car_<id>.png`). Statistik hanya pengali terhadap `PHYSICS`,
+jadi menambah mobil = menambah satu baris di `CAR_TABLE` (`gameConfig.js`).
+
+| Kelas | Mobil | Max (km/j) | Nitro |
+| --- | --- | --- | --- |
+| Purwarupa / konsep | RACE, RACE FUTURE | 360 / 356 | 90 / 96 |
+| Sport | SEDAN SPORT, HATCH SPORT | 342 / 332 | 100 / 100 |
+| Dinas | POLISI, AMBULANS | 338 / 316 | 110 / 118 |
+| Harian | TAKSI, SEDAN | 300 / 296 | 104 / 106 |
+| SUV | SUV LUXURY, SUV | 290 / 278 | 110 / 116 |
+| Angkutan | VAN, DELIVERY, DELIVERY FLAT | 264 / 282 / 288 | 124 / 126 / 122 |
+| Berat | DAMKAR, TRUK, TRUK BAK, TRUK SAMPAH | 270 / 260 / 268 / 252 | 140 / 136 / 132 / 146 |
+| Traktor | TRAKTOR, TRAKTOR SEROK, TRAKTOR POLISI | 216 / 208 / 214 | 150 / 156 / 152 |
+
+Makin cepat makin licin: mobil balap grip-nya ~0.90, traktor ~1.20
+(grip lebih tinggi = gaya sentrifugal lebih kecil). Traktor memang lambat,
+tapi paling stabil dan tangki nitronya paling besar.
 
 Semua angka ada di `src/config/gameConfig.js` (`CAR_STATS`, `TRACKS`, `NITRO`, `DRIFT`, `PHYSICS`).
 
@@ -106,7 +120,7 @@ mini-racing/
 │   ├── scenes/
 │   │   ├── BootScene.js          # memuat aset + menunggu font
 │   │   ├── MainMenuScene.js      # menu utama + ringkasan progres
-│   │   ├── GarageScene.js        # 3 mobil, 6 bar statistik, pasang mobil
+│   │   ├── GarageScene.js        # carousel 20 mobil, 6 bar statistik, pasang mobil
 │   │   ├── TrackSelectionScene.js# 2 kartu trek + pratinjau palet
 │   │   ├── RaceScene.js          # loop balapan, rendering jalan
 │   │   ├── PauseScene.js         # overlay jeda (lanjut / ulang / menu)
@@ -133,7 +147,9 @@ mini-racing/
 │       ├── Progress.js       # mobil/trek terpilih
 │       └── StorageUtils.js   # localStorage aman
 ├── tests/                    # unit test (tanpa browser)
-└── tools/generate-assets.mjs # generator aset placeholder
+└── tools/
+    ├── generate-assets.mjs   # generator aset lingkungan
+    └── import-cars.mjs       # pengolah sprite mobil voxel
 ```
 
 `systems/`, `entities/`, dan `utils/` **tidak mengimpor Phaser**, jadi bisa diuji di Node
@@ -166,16 +182,23 @@ Semua koordinat memakai acuan *bottom-center*, jadi pertahankan komposisi gambar
 | `environment/hills_sky_island.png` | 1600×420 | **Tileable horizontal**, bagian bawah gelap |
 | `environment/hills_crystal_canyon.png` | 1600×420 | **Tileable horizontal** |
 | `environment/trees_sky_island.png` | 1600×300 | **Tileable horizontal**; dipakai kedua trek (di-tint) |
-| `cars/player_straight.png` | 360×240 | Tampak belakang, transparan, roda menyentuh bawah |
-| `cars/player_left.png` / `player_right.png` | 360×240 | Varian miring saat belok |
+| `cars/car_<id>.png` | ±170–230 px | 20 sprite mobil voxel isometrik, transparan, titik tumpu di bawah-tengah |
 | `environment/decor_*.png` | ±200×300 | `crystal`, `rock`, `pillar`, `palm`, `banner` |
 | `environment/checkpoint_gate.png` | 1200×420 | Gerbang checkpoint, tengah transparan |
 | `cars/fx_glow.png` | 128×128 | Glow nitro (blend additive) |
 | `cars/fx_particle.png` | 64×64 | Partikel asap/percikan |
 | `environment/fx_speedlines.png` | 1280×720 | Garis kecepatan saat nitro |
 
-Warna mobil dibuat dengan **tint** di atas satu set gambar (`tint` di `CAR_STATS`),
-jadi tiga mobil belum punya bodi unik — tinggal tambah gambar sendiri kapan saja.
+### Menambah / mengganti mobil
+
+1. Simpan sprite mentah (64×64, latar transparan, tampak isometrik) di satu folder.
+2. Jalankan `npm run cars -- /path/folder` → file `car_<nama>.png` dibuat (dipangkas,
+   diperbesar 4× dengan nearest supaya tajam).
+3. Tambah satu baris di `CAR_TABLE` (`src/config/gameConfig.js`) dan satu entri di
+   `IMAGES` milik `BootScene.js`. Selesai — garasi, menu, dan balapan ikut otomatis.
+
+Sprite diberi filter `NEAREST` per-tekstur di `BootScene`, jadi tetap tajam
+walau digambar lebih besar.
 
 Tinggi dekorasi di dunia = 620 satuan (lihat `DECOR_WORLD_HEIGHT` di `RaceScene`),
 lebar mengikuti rasio gambar. Mau dekor lebih besar/kecil? Ubah angka itu saja.
@@ -201,3 +224,5 @@ Catatan teknis:
 - Nitro memakai `NITRO.capacity` sebagai default, tapi tiap mobil menimpanya
   lewat `nitroCapacity`.
 - Trek kedua belum punya aset pohon sendiri: memakai `trees_sky_island` + tint biru.
+- Sprite mobil hanya satu sudut (isometrik 3/4 dari depan), jadi tidak ada varian
+  belok kiri/kanan; mobil "miring" memakai rotasi halus + bayangan elips di bawahnya.

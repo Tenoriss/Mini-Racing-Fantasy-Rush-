@@ -124,46 +124,73 @@ export const DEFAULT_TRACK = 'sky-island';
  * Statistik mobil. maxSpeedKmh hanya untuk tampilan; fisika memakai fraksi.
  * nitroCapacity & handling dipakai di fase Nitro/Drift.
  */
-export const CAR_STATS = {
-  skyRider: {
-    id: 'sky-rider',
-    name: 'SKY RIDER',
-    tagline: 'Seimbang, aman untuk pemula',
-    maxSpeedKmh: 320, // tanpa nitro; dengan nitro bisa mencapai ~440
-    accelerationMul: 1.0,
-    brakingMul: 1.0,
-    steeringMul: 1.0,
-    handling: 1.0,
-    nitroCapacity: 100,
-    tint: 0xffffff,
-  },
-  phantom: {
-    id: 'phantom',
-    name: 'PHANTOM',
-    tagline: 'Tercepat, tapi susah dikendalikan',
-    maxSpeedKmh: 352,
-    accelerationMul: 0.94,
-    brakingMul: 0.84,
-    steeringMul: 0.84,
-    handling: 0.88,
-    nitroCapacity: 84,
-    tint: 0xff8ad0,
-  },
-  titan: {
-    id: 'titan',
-    name: 'TITAN',
-    tagline: 'Lebih lambat, paling stabil',
-    maxSpeedKmh: 292,
-    accelerationMul: 1.18,
-    brakingMul: 1.26,
-    steeringMul: 1.14,
-    handling: 1.22,
-    nitroCapacity: 132,
-    tint: 0x9dffd8,
-  },
-};
+/**
+ * Daftar mobil.
+ *
+ * Kolom: id (juga nama file `assets/cars/car_<id>.png`), nama, kelas,
+ * tagline, kecepatan maksimum (km/jam), pengali akselerasi, rem, setir,
+ * grip (handling), dan kapasitas nitro.
+ *
+ * Semua senjata di atas hanya pengali terhadap PHYSICS — jadi menambah mobil
+ * cukup menambah satu baris di tabel ini, tidak perlu menyentuh kode lain.
+ */
+const CAR_TABLE = [
+  ['race', 'RACE', 'Purwarupa', 'Balap murni, nol kompromi', 360, 0.96, 0.86, 0.86, 0.9, 90],
+  ['race-future', 'RACE FUTURE', 'Konsep', 'Listrik, licin, ngacir', 356, 0.99, 0.88, 0.9, 0.92, 96],
+  ['sedan-sports', 'SEDAN SPORT', 'Sport', 'Torsi besar, rem tipis', 342, 1.0, 0.94, 0.95, 0.95, 100],
+  ['hatchback-sports', 'HATCH SPORT', 'Sport ringkas', 'Ringan, lincah di tikungan', 332, 0.99, 0.96, 1.02, 0.97, 100],
+  ['police', 'POLISI', 'Interceptor', 'Ngejar terus, nggak lelah', 338, 1.04, 1.02, 0.99, 1.02, 110],
+  ['ambulance', 'AMBULANS', 'Medis', 'Gaspol sambil nyalain sirine', 316, 1.06, 1.08, 0.98, 1.05, 118],
+  ['taxi', 'TAKSI', 'Kota', 'Harian, tapi tetap ngebut', 300, 1.0, 1.0, 1.0, 1.0, 104],
+  ['sedan', 'SEDAN', 'Harian', 'Paling gampang dikendalikan', 296, 1.0, 1.02, 1.01, 1.0, 106],
+  ['suv-luxury', 'SUV LUXURY', 'Premium', 'Berat, tapi anteng', 290, 1.02, 1.04, 0.99, 1.04, 110],
+  ['suv', 'SUV', 'Petualang', 'Siap medan kasar', 278, 1.05, 1.08, 1.0, 1.06, 116],
+  ['van', 'VAN', 'Angkutan', 'Besar, adem, lambat', 264, 1.08, 1.12, 0.97, 1.07, 124],
+  ['delivery', 'DELIVERY', 'Box', 'Barang sampai, rekor juga', 282, 1.09, 1.13, 0.96, 1.06, 126],
+  ['delivery-flat', 'DELIVERY FLAT', 'Bak terbuka', 'Lebih ringan dari box', 288, 1.07, 1.11, 0.98, 1.05, 122],
+  ['firetruck', 'DAMKAR', 'Pemadam', 'Berat, tapi berani nyeruduk', 270, 1.14, 1.18, 0.93, 1.09, 140],
+  ['truck', 'TRUK', 'Kargo', 'Tarik beban, bukan tikungan', 260, 1.13, 1.17, 0.92, 1.08, 136],
+  ['truck-flat', 'TRUK BAK', 'Kargo ringan', 'Bak kosong, lumayan ngebut', 268, 1.11, 1.15, 0.94, 1.07, 132],
+  ['garbage-truck', 'TRUK SAMPAH', 'Berat', 'Bising, lambat, tak terhentikan', 252, 1.18, 1.22, 0.9, 1.1, 146],
+  ['tractor', 'TRAKTOR', 'Pertanian', 'Sawah dulu, aspal belakangan', 216, 1.24, 1.3, 1.0, 1.18, 150],
+  ['tractor-shovel', 'TRAKTOR SEROK', 'Alat berat', 'Ada blade, siap nyeruduk', 208, 1.26, 1.32, 0.98, 1.2, 156],
+  ['tractor-police', 'TRAKTOR POLISI', 'Aneh', 'Yang paling tidak perlu ada', 214, 1.25, 1.3, 1.0, 1.19, 152],
+];
 
-export const DEFAULT_CAR = 'skyRider';
+export const CAR_STATS = Object.fromEntries(
+  CAR_TABLE.map((row) => {
+    const [
+      id,
+      name,
+      klass,
+      tagline,
+      maxSpeedKmh,
+      accelerationMul,
+      brakingMul,
+      steeringMul,
+      handling,
+      nitroCapacity,
+    ] = row;
+    return [
+      id,
+      {
+        id,
+        name,
+        klass,
+        tagline,
+        texture: `car_${id}`,
+        maxSpeedKmh,
+        accelerationMul,
+        brakingMul,
+        steeringMul,
+        handling,
+        nitroCapacity,
+      },
+    ];
+  }),
+);
+
+export const DEFAULT_CAR = 'sedan';
 
 export const CONTROLS = {
   throttle: ['W', 'UP'],

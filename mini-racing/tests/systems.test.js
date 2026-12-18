@@ -75,8 +75,8 @@ test('nitro terisi saat tidak dipakai, dan lebih cepat saat drift', () => {
 
 test('boost menaikkan batas kecepatan mobil', () => {
   const road = makeRoad();
-  const plain = new PlayerCar(CAR_STATS.skyRider);
-  const boosted = new PlayerCar(CAR_STATS.skyRider);
+  const plain = new PlayerCar(CAR_STATS.sedan);
+  const boosted = new PlayerCar(CAR_STATS.sedan);
   const segment = road.findSegment(0);
 
   for (let i = 0; i < 900; i += 1) {
@@ -94,7 +94,7 @@ test('boost menaikkan batas kecepatan mobil', () => {
 
   assert.ok(boosted.speed > plain.speed, 'mobil dengan nitro lebih cepat');
   assert.ok(Math.abs(plain.speed - ROAD.baseSpeed) < 1, 'tanpa nitro mentok di batas normal');
-  assert.ok(boosted.kmh > CAR_STATS.skyRider.maxSpeedKmh, 'km/jam melewati nilai normal');
+  assert.ok(boosted.kmh > CAR_STATS.sedan.maxSpeedKmh, 'km/jam melewati nilai normal');
 });
 
 test('drift butuh kecepatan + setir, dan membuat belokan lebih tajam', () => {
@@ -102,14 +102,14 @@ test('drift butuh kecepatan + setir, dan membuat belokan lebih tajam', () => {
   const segment = road.findSegment(0);
 
   const makeCar = () => {
-    const car = new PlayerCar(CAR_STATS.skyRider);
+    const car = new PlayerCar(CAR_STATS.sedan);
     car.speed = ROAD.baseSpeed * 0.65;
     return car;
   };
 
   const normal = makeCar();
   const drifted = makeCar();
-  const slow = new PlayerCar(CAR_STATS.skyRider);
+  const slow = new PlayerCar(CAR_STATS.sedan);
   slow.speed = ROAD.baseSpeed * 0.1;
 
   for (let i = 0; i < 40; i += 1) {
@@ -129,7 +129,7 @@ test('drift butuh kecepatan + setir, dan membuat belokan lebih tajam', () => {
 
 test('CollisionSystem: keluar aspal memperlambat mobil', () => {
   const road = makeRoad();
-  const player = new PlayerCar(CAR_STATS.skyRider);
+  const player = new PlayerCar(CAR_STATS.sedan);
   const collisions = new CollisionSystem();
   const segment = road.findSegment(0);
 
@@ -147,7 +147,7 @@ test('CollisionSystem: keluar aspal memperlambat mobil', () => {
 
 test('CollisionSystem: menabrak dekorasi memotong kecepatan', () => {
   const road = makeRoad();
-  const player = new PlayerCar(CAR_STATS.skyRider);
+  const player = new PlayerCar(CAR_STATS.sedan);
   const collisions = new CollisionSystem();
 
   // segmen dengan dekorasi di sisi kanan

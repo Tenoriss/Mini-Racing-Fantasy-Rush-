@@ -1,5 +1,8 @@
 /**
- * GarageScene — pilih mobil. Statistik benar-benar memengaruhi fisika.
+ * GarageScene — pilih mobil dari 20 kendaraan.
+ *
+ * Tampilan carousel: kartu kiri/kanan sebagai pratinjau, kartu tengah aktif.
+ * Statistik benar-benar dipakai fisika (lihat PlayerCar & CollisionSystem).
  */
 
 import Phaser from 'phaser';
@@ -16,17 +19,20 @@ import {
 } from '../ui/Theme.js';
 import { CAR_IDS, loadProgress, saveProgress } from '../utils/Progress.js';
 
-const CARD_W = 300;
-const CARD_H = 268;
-const CARD_Y = 300;
+const CARD_W = 320;
+const CARD_H = 296;
+const CARD_Y = 292;
+const SLOT_GAP = 300;
+const CENTER_SPRITE_W = 232;
+const SIDE_SPRITE_W = 132;
 
 const STAT_ROWS = [
-  { key: 'speed', label: 'KECEPATAN', max: 360, get: (c) => c.maxSpeedKmh },
+  { key: 'speed', label: 'KECEPATAN', max: 380, get: (c) => c.maxSpeedKmh },
   { key: 'accel', label: 'AKSELERASI', max: 1.3, get: (c) => c.accelerationMul },
   { key: 'brake', label: 'REM', max: 1.35, get: (c) => c.brakingMul },
-  { key: 'steer', label: 'SETIR', max: 1.25, get: (c) => c.steeringMul },
-  { key: 'grip', label: 'GRIP', max: 1.3, get: (c) => c.handling },
-  { key: 'nitro', label: 'NITRO', max: 140, get: (c) => c.nitroCapacity },
+  { key: 'steer', label: 'SETIR', max: 1.35, get: (c) => c.steeringMul },
+  { key: 'grip', label: 'GRIP', max: 1.25, get: (c) => c.handling },
+  { key: 'nitro', label: 'NITRO', max: 160, get: (c) => c.nitroCapacity },
 ];
 
 export default class GarageScene extends Phaser.Scene {
@@ -42,13 +48,22 @@ export default class GarageScene extends Phaser.Scene {
 
     this.backdrop = createBackdrop(this, this.track);
 
-    this.add.text(GAME.width / 2, 58, 'GARASI', titleStyle(40)).setOrigin(0.5).setDepth(10);
+    this.add.text(GAME.width / 2, 54, 'GARASI', titleStyle(36)).setOrigin(0.5).setDepth(10);
     this.add
-      .text(GAME.width / 2, 94, 'PILIH MOBIL — STATISTIK MEMENGARUHI HANDLING', subtitleStyle(13))
+      .text(GAME.width / 2, 86, 'PILIH KENDARAAN — STATISTIK MEMENGARUHI HANDLING', subtitleStyle(12))
       .setOrigin(0.5)
       .setDepth(10);
 
-    this.cards = CAR_IDS.map((id, index) => this.buildCard(CAR_STATS[id], index));
+    this.counter = this.add
+      .text(GAME.width / 2, 118, '', { ...bodyStyle(14), color: THEME.muted })
+      .setOrigin(0.5)
+      .setDepth(10);
+
+    this.slots = [
+      this.buildSlot(-1),
+      this.buildSlot(0),
+      this.buildSlot(1),
+    ];
 
     this.buildStats();
     this.buildFooter();
@@ -60,6 +75,7 @@ export default class GarageScene extends Phaser.Scene {
       right: this.input.keyboard.addKey(KeyCodes.RIGHT),
       rightAlt: this.input.keyboard.addKey(KeyCodes.D),
       confirm: this.input.keyboard.addKey(KeyCodes.ENTER),
+      confirmAlt: this.input.keyboard.addKey(KeyCodes.SPACE),
       back: this.input.keyboard.addKey(KeyCodes.ESC),
     };
 
@@ -67,30 +83,33 @@ export default class GarageScene extends Phaser.Scene {
     window.__MR_SCENE = 'GarageScene';
   }
 
-  buildCard(car, index) {
-    const x = GAME.width / 2 + (index - (CAR_IDS.length - 1) / 2) * (CARD_W + 34);
-    const container = this.add.container(x, CARD_Y).setDepth(10);
+  buildSlot(offset) {
+    const x = GAME.width / 2 + offset * SLOT_GAP;
+    const container = this.add.container(x, CARD_Y).setDepth(offset === 0 ? 12 : 9);
 
     const bg = this.add.graphics();
-    const glow = this.add.image(0, 64, 'fx_glow').setBlendMode(Phaser.BlendModes.ADD).setScale(2.1);
-    glow.setTint(0x35e3ff);
-    glow.setAlpha(0.22);
+    const glow = this.add
+      .image(0, 6, 'fx_glow')
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setScale(2.4)
+      .setAlpha(0.2)
+      .setTint(0x35e3ff);
 
-    const carImage = this.add.image(0, 96, 'player_straight').setOrigin(0.5, 1);
-    carImage.setDisplaySize(230, 153);
-    carImage.setTint(car.tint);
+    const image = this.add.image(0, 4, 'car_sedan').setOrigin(0.5, 0.5);
 
     const name = this.add
-      .text(0, -86, car.name, {
+      .text(0, -108, '', {
         fontFamily: '"Orbitron", sans-serif',
-        fontSize: '19px',
+        fontSize: '20px',
         fontStyle: '700',
         color: THEME.text,
       })
       .setOrigin(0.5);
 
+    const klass = this.add.text(0, -80, '', subtitleStyle(11)).setOrigin(0.5);
+
     const tagline = this.add
-      .text(0, -58, car.tagline, { ...labelStyle(11), color: THEME.dim })
+      .text(0, 108, '', { ...labelStyle(11), color: THEME.dim })
       .setOrigin(0.5);
 
     const zone = this.add
@@ -98,24 +117,25 @@ export default class GarageScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setInteractive({ useHandCursor: true });
     zone.on('pointerdown', () => {
-      if (this.selectedIndex === index) this.confirm();
+      const index = (this.selectedIndex + offset + CAR_IDS.length) % CAR_IDS.length;
+      if (offset === 0) this.confirm();
       else this.select(index);
     });
 
-    container.add([bg, glow, carImage, name, tagline, zone]);
-    return { container, bg, carImage, glow, name, tagline, x };
+    container.add([bg, glow, image, name, klass, tagline, zone]);
+    return { offset, container, bg, glow, image, name, klass, tagline };
   }
 
   buildStats() {
     const g = this.add.graphics().setDepth(9);
-    drawPanel(g, 200, 452, 880, 170, { alpha: 0.55 });
+    drawPanel(g, 200, 442, 880, 158, { alpha: 0.62 });
 
     this.statGraphics = this.add.graphics().setDepth(10);
     this.statLabels = STAT_ROWS.map((row, i) => {
       const col = i % 2;
       const line = Math.floor(i / 2);
       const x = 228 + col * 440;
-      const y = 482 + line * 46;
+      const y = 476 + line * 42;
       this.add.text(x, y, row.label, labelStyle(11)).setDepth(10).setOrigin(0, 0.5);
       return { row, x, y };
     });
@@ -128,55 +148,74 @@ export default class GarageScene extends Phaser.Scene {
     );
 
     this.statBarRange = { offset: 116, width: 214, height: 8 };
-    this.statsX = 228;
-    this.statsY = 482;
-    drawRule(g, 228, 470, 824, 0.14);
+    drawRule(g, 228, 456, 824, 0.14);
   }
 
   buildFooter() {
     this.footer = this.add
-      .text(GAME.width / 2, 656, '', { ...bodyStyle(15), color: THEME.muted })
+      .text(GAME.width / 2, 622, '', { ...bodyStyle(15), color: THEME.muted })
       .setOrigin(0.5)
       .setDepth(10);
 
-    const hint = this.add
+    this.add
       .text(
         GAME.width / 2,
-        692,
+        654,
         '← →  GANTI MOBIL     ENTER  PILIH     ESC  KEMBALI',
         labelStyle(12),
       )
       .setOrigin(0.5)
       .setDepth(10);
-    void hint;
   }
 
   select(index) {
-    this.selectedIndex = (index + CAR_IDS.length) % CAR_IDS.length;
+    const total = CAR_IDS.length;
+    this.selectedIndex = ((index % total) + total) % total;
     this.refresh();
   }
 
   refresh() {
-    this.cards.forEach((card, i) => {
-      const active = i === this.selectedIndex;
-      const g = card.bg;
+    const total = CAR_IDS.length;
+
+    this.slots.forEach((slot) => {
+      const index = (this.selectedIndex + slot.offset + total) % total;
+      const car = CAR_STATS[CAR_IDS[index]];
+      const active = slot.offset === 0;
+
+      const g = slot.bg;
       g.clear();
-      g.fillStyle(active ? 0x0d2233 : THEME.panel, active ? 0.9 : 0.45);
+      g.fillStyle(active ? 0x0d2233 : THEME.panel, active ? 0.92 : 0.5);
       g.fillRoundedRect(-CARD_W / 2, -CARD_H / 2, CARD_W, CARD_H, 16);
-      g.lineStyle(active ? 2 : 1, active ? THEME.line : 0x35e3ff, active ? 0.9 : 0.18);
+      g.lineStyle(active ? 2 : 1, THEME.line, active ? 0.9 : 0.16);
       g.strokeRoundedRect(-CARD_W / 2, -CARD_H / 2, CARD_W, CARD_H, 16);
 
-      card.container.setScale(active ? 1.04 : 0.96);
-      card.container.setAlpha(active ? 1 : 0.62);
-      card.glow.setVisible(active);
-      card.name.setColor(active ? THEME.text : THEME.muted);
+      slot.container.setAlpha(active ? 1 : 0.55);
+      slot.glow.setVisible(active);
+
+      const source = this.textures.get(car.texture).getSourceImage();
+      const width = active ? CENTER_SPRITE_W : SIDE_SPRITE_W;
+      slot.image.setTexture(car.texture);
+      slot.image.setDisplaySize(width, width * (source.height / source.width));
+      slot.image.setY(active ? 4 : 26);
+
+      slot.name.setText(car.name);
+      slot.name.setColor(active ? THEME.text : THEME.muted);
+      slot.name.setFontSize(active ? 20 : 15);
+      slot.klass.setText(active ? car.klass.toUpperCase() : '');
+      slot.tagline.setText(active ? `“${car.tagline}”` : '');
     });
 
     const car = CAR_STATS[CAR_IDS[this.selectedIndex]];
+    this.counter.setText(`MOBIL ${this.selectedIndex + 1} DARI ${total}`);
     this.drawStats(car);
 
     const isCurrent = car.id === this.savedCarId;
-    this.footer.setText(isCurrent ? 'MOBIL TERPASANG SEKARANG' : 'ENTER UNTUK MEMASANG MOBIL INI');
+    this.footer.setText(
+      isCurrent
+        ? 'MOBIL TERPASANG SEKARANG'
+        : `ENTER UNTUK MEMASANG ${car.name}`,
+    );
+    this.footer.setColor(isCurrent ? THEME.muted : '#35e3ff');
   }
 
   drawStats(car) {
@@ -207,14 +246,14 @@ export default class GarageScene extends Phaser.Scene {
   confirm() {
     const car = CAR_STATS[CAR_IDS[this.selectedIndex]];
     this.savedCarId = car.id;
-    saveProgress({ car: CAR_IDS[this.selectedIndex] });
+    saveProgress({ car: car.id });
     this.refresh();
     this.scene.start('MainMenuScene');
   }
 
   update(time, delta) {
     this.backdrop.update(Math.min(delta, 50) / 1000, 18);
-    const { left, leftAlt, right, rightAlt, confirm, back } = this.keys;
+    const { left, leftAlt, right, rightAlt, confirm, confirmAlt, back } = this.keys;
 
     if (Phaser.Input.Keyboard.JustDown(left) || Phaser.Input.Keyboard.JustDown(leftAlt)) {
       this.select(this.selectedIndex - 1);
@@ -222,7 +261,12 @@ export default class GarageScene extends Phaser.Scene {
     if (Phaser.Input.Keyboard.JustDown(right) || Phaser.Input.Keyboard.JustDown(rightAlt)) {
       this.select(this.selectedIndex + 1);
     }
-    if (Phaser.Input.Keyboard.JustDown(confirm)) this.confirm();
+    if (
+      Phaser.Input.Keyboard.JustDown(confirm) ||
+      Phaser.Input.Keyboard.JustDown(confirmAlt)
+    ) {
+      this.confirm();
+    }
     if (Phaser.Input.Keyboard.JustDown(back)) this.scene.start('MainMenuScene');
   }
 }

@@ -50,9 +50,9 @@ test('ada dua trek dan konfigurasinya lengkap', () => {
   }
 });
 
-test('ada tiga mobil dengan statistik valid', () => {
+test('ada 20 mobil dengan statistik valid', () => {
   const ids = Object.keys(CAR_STATS);
-  assert.equal(ids.length, 3);
+  assert.equal(ids.length, 20);
   assert.ok(CAR_STATS[DEFAULT_CAR], 'DEFAULT_CAR harus ada di CAR_STATS');
 
   for (const car of Object.values(CAR_STATS)) {
@@ -70,9 +70,18 @@ test('ada tiga mobil dengan statistik valid', () => {
     assert.ok(car.nitroCapacity >= 60 && car.nitroCapacity <= 200);
   }
 
-  // Tiap mobil harus punya karakter berbeda (bukan salinan).
-  const speeds = new Set(Object.values(CAR_STATS).map((c) => c.maxSpeedKmh));
-  assert.equal(speeds.size, 3);
+  // Setiap mobil punya paket statistik yang unik (bukan salinan).
+  const signature = (c) =>
+    [c.maxSpeedKmh, c.accelerationMul, c.brakingMul, c.steeringMul, c.handling, c.nitroCapacity].join('|');
+  assert.equal(new Set(Object.values(CAR_STATS).map(signature)).size, 20);
+
+  // Setiap mobil punya sprite sendiri + kelas.
+  const textures = new Set(Object.values(CAR_STATS).map((c) => c.texture));
+  assert.equal(textures.size, 20);
+  for (const car of Object.values(CAR_STATS)) {
+    assert.equal(car.texture, `car_${car.id}`);
+    assert.ok(car.klass && car.klass.length > 0);
+  }
 });
 
 /* ----------------------------- trek ------------------------------- */

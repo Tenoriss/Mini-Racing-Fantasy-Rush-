@@ -6,7 +6,7 @@
  */
 
 import Phaser from 'phaser';
-import { FONTS } from '../config/gameConfig.js';
+import { CAR_STATS, FONTS } from '../config/gameConfig.js';
 
 const IMAGES = {
   sky_sky_island: 'assets/environment/sky_sky_island.png',
@@ -14,9 +14,26 @@ const IMAGES = {
   sky_crystal_canyon: 'assets/environment/sky_crystal_canyon.png',
   hills_crystal_canyon: 'assets/environment/hills_crystal_canyon.png',
   trees_sky_island: 'assets/environment/trees_sky_island.png',
-  player_straight: 'assets/cars/player_straight.png',
-  player_left: 'assets/cars/player_left.png',
-  player_right: 'assets/cars/player_right.png',
+  car_race: 'assets/cars/car_race.png',
+  'car_race-future': 'assets/cars/car_race-future.png',
+  'car_sedan-sports': 'assets/cars/car_sedan-sports.png',
+  'car_hatchback-sports': 'assets/cars/car_hatchback-sports.png',
+  car_police: 'assets/cars/car_police.png',
+  car_ambulance: 'assets/cars/car_ambulance.png',
+  car_taxi: 'assets/cars/car_taxi.png',
+  car_sedan: 'assets/cars/car_sedan.png',
+  'car_suv-luxury': 'assets/cars/car_suv-luxury.png',
+  car_suv: 'assets/cars/car_suv.png',
+  car_van: 'assets/cars/car_van.png',
+  car_delivery: 'assets/cars/car_delivery.png',
+  'car_delivery-flat': 'assets/cars/car_delivery-flat.png',
+  car_firetruck: 'assets/cars/car_firetruck.png',
+  car_truck: 'assets/cars/car_truck.png',
+  'car_truck-flat': 'assets/cars/car_truck-flat.png',
+  'car_garbage-truck': 'assets/cars/car_garbage-truck.png',
+  car_tractor: 'assets/cars/car_tractor.png',
+  'car_tractor-shovel': 'assets/cars/car_tractor-shovel.png',
+  'car_tractor-police': 'assets/cars/car_tractor-police.png',
   decor_crystal: 'assets/environment/decor_crystal.png',
   decor_rock: 'assets/environment/decor_rock.png',
   decor_pillar: 'assets/environment/decor_pillar.png',
@@ -27,6 +44,8 @@ const IMAGES = {
   fx_particle: 'assets/cars/fx_particle.png',
   fx_speedlines: 'assets/environment/fx_speedlines.png',
 };
+
+const CAR_TEXTURES = Object.values(CAR_STATS).map((car) => car.texture);
 
 const FONT_PROBES = [
   `700 32px "${FONTS.display}"`,
@@ -57,6 +76,14 @@ export default class BootScene extends Phaser.Scene {
 
   create() {
     this.setStatus('MENYIAPKAN MESIN...');
+
+    // Sprite mobil itu pixel art 64x64 yang diperbesar — pakai filter NEAREST
+    // supaya tetap tajam (bukan blur) saat digambar besar di layar.
+    for (const key of CAR_TEXTURES) {
+      const texture = this.textures.get(key);
+      if (texture && texture.setFilter) texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    }
+
     this.whenFontsReady(3000).then(() => {
       this.setProgress(1);
       this.scene.start('MainMenuScene');

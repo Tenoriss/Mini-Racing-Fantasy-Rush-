@@ -32,6 +32,8 @@ const config = {
     height: GAME.height,
   },
   render: {
+    // Sprite mobil voxel 64x64 diperbesar; NEAREST dipasang per-tekstur di
+    // BootScene supaya tajam, sementara aset lain tetap halus.
     antialias: true,
     powerPreference: 'high-performance',
     roundPixels: false,
@@ -56,6 +58,9 @@ const config = {
 };
 
 const game = new Phaser.Game(config);
+
+// Handle debug untuk pengujian otomatis di browser.
+window.__MR_GAME = game;
 
 window.addEventListener('beforeunload', () => game.destroy(true));
 

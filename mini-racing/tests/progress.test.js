@@ -22,7 +22,8 @@ const { getBestLap, setBestLap } = await import('../src/utils/StorageUtils.js');
 const { DEFAULT_CAR, DEFAULT_TRACK } = await import('../src/config/gameConfig.js');
 
 test('ID mobil & trek yang diekspor cocok dengan konfigurasi', () => {
-  assert.deepEqual(CAR_IDS.sort(), ['phantom', 'skyRider', 'titan']);
+  assert.equal(CAR_IDS.length, 20);
+  assert.ok(CAR_IDS.includes(DEFAULT_CAR));
   assert.deepEqual(TRACK_IDS.sort(), ['crystal-canyon', 'sky-island']);
 });
 
@@ -33,16 +34,16 @@ test('tanpa data tersimpan, progres memakai default', () => {
 
 test('saveProgress menyimpan dan menggabungkan (patch parsial)', () => {
   store.clear();
-  saveProgress({ car: 'titan' });
-  assert.deepEqual(loadProgress(), { car: 'titan', track: DEFAULT_TRACK });
+  saveProgress({ car: 'van' });
+  assert.deepEqual(loadProgress(), { car: 'van', track: DEFAULT_TRACK });
 
   saveProgress({ track: 'crystal-canyon' });
-  assert.deepEqual(loadProgress(), { car: 'titan', track: 'crystal-canyon' });
+  assert.deepEqual(loadProgress(), { car: 'van', track: 'crystal-canyon' });
 });
 
 test('id tidak dikenal diabaikan, bukan merusak progres', () => {
   store.clear();
-  saveProgress({ car: 'titan', track: 'crystal-canyon' });
+  saveProgress({ car: 'van', track: 'crystal-canyon' });
   // Tulis langsung data rusak ke storage.
   window.localStorage.setItem(
     'miniracing.fantasyrush.v1',

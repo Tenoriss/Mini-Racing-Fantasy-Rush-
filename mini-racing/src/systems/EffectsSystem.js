@@ -9,8 +9,10 @@ import Phaser from 'phaser';
 import { damp } from '../utils/MathUtils.js';
 
 const PARTICLE_COUNT = 28;
-const THRUSTER_X = (134 - 180) / 360; // posisi thruster kiri pada tekstur mobil
-const THRUSTER_Y = (240 - 205) / 240;
+// Sprite mobil isometrik: buritan ada di kanan-atas, bukan di tengah-bawah.
+// Nilai di bawah adalah fraksi lebar/tinggi sprite terhadap titik tumpunya.
+const THRUSTER_X = 0.24;
+const THRUSTER_Y = 0.4;
 
 export default class EffectsSystem {
   constructor(scene) {
@@ -88,25 +90,22 @@ export default class EffectsSystem {
   }
 
   updateThrusters({ carX, carY, carW, carH, speedPercent }) {
-    const baseSize = carW * 0.34;
+    const baseSize = carW * 0.22;
     const intensity = 0.25 + speedPercent * 0.4 + this.boostVis * 0.9;
     const flicker = 0.85 + Math.sin(this.time * 42) * 0.15;
     const scale = (baseSize / 128) * (1 + this.boostVis * 0.45) * flicker;
 
-    const offsetX = Math.abs(THRUSTER_X) * carW;
-    const offsetY = THRUSTER_Y * carH;
-    const y = carY - offsetY;
+    const x = carX + THRUSTER_X * carW;
+    const y = carY - THRUSTER_Y * carH;
 
-    for (const [image, side] of [
-      [this.glowLeft, -1],
-      [this.glowRight, 1],
-    ]) {
-      image.setVisible(true);
-      image.setPosition(carX + side * offsetX, y);
-      image.setScale(scale);
-      image.setAlpha(Math.min(1, intensity * flicker));
-      image.setTint(this.boostVis > 0.4 ? 0xff8ad0 : 0x9ff4ff);
-    }
+    this.glowLeft.setVisible(true);
+    this.glowLeft.setPosition(x, y);
+    this.glowLeft.setScale(scale);
+    this.glowLeft.setAlpha(Math.min(1, intensity * flicker));
+    this.glowLeft.setTint(this.boostVis > 0.4 ? 0xff8ad0 : 0x9ff4ff);
+
+    // Sprite isometrik hanya punya satu knalpot yang terlihat.
+    this.glowRight.setVisible(false);
   }
 
   updateSpeedlines() {
