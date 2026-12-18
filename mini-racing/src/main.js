@@ -112,34 +112,53 @@ function fitCanvas() {
   canvas.style.setProperty('margin', '0', 'important');
 }
 
-/* Overlay diagnosa ukuran (tekan F2) — buat memastikan kanvas tidak terpotong. */
+/* ------------------------------------------------------------------ */
+/* DIAGNOSA SEMENTARA: sudut kanvas + angka ukuran (selalu tampil)       */
+/* ------------------------------------------------------------------ */
+
 const layoutOverlay = document.createElement('div');
 layoutOverlay.id = 'layout-debug';
 layoutOverlay.style.cssText =
-  'position:fixed;left:6px;top:6px;z-index:99;display:none;padding:5px 8px;border-radius:6px;' +
-  'font:12px/1.4 ui-monospace,monospace;color:#8fe9ff;background:rgba(4,8,18,.78);' +
-  'white-space:pre;pointer-events:none';
+  'position:fixed;left:0;top:0;z-index:999;padding:4px 7px;' +
+  'font:11px/1.35 ui-monospace,monospace;color:#8fe9ff;background:rgba(2,6,16,.82);' +
+  'border:1px solid rgba(53,227,255,.35);white-space:pre;pointer-events:none';
 document.body.appendChild(layoutOverlay);
 
-let overlayVisible = false;
-window.addEventListener('keydown', (event) => {
-  if (event.key !== 'F2') return;
-  overlayVisible = !overlayVisible;
-  layoutOverlay.style.display = overlayVisible ? 'block' : 'none';
+// Empat penanda sudut: kalau semuanya kelihatan, kanvas TIDAK terpotong.
+const cornerStyle =
+  'position:fixed;z-index:998;width:26px;height:26px;pointer-events:none;' +
+  'border:0 solid #ff3f96;opacity:.9';
+const corners = [0, 1, 2, 3].map((i) => {
+  const el = document.createElement('div');
+  el.style.cssText = cornerStyle;
+  const [top, bottom] = [i < 2, i >= 2];
+  const [left, right] = [i % 2 === 0, i % 2 === 1];
+  el.style[top ? 'borderTopWidth' : 'borderBottomWidth'] = '3px';
+  el.style[left ? 'borderLeftWidth' : 'borderRightWidth'] = '3px';
+  document.body.appendChild(el);
+  return { el, top, left };
 });
 
 function updateOverlay() {
-  if (!overlayVisible) return;
   const canvas = game.canvas;
   const root = document.getElementById('game-root');
-  const rect = canvas ? canvas.getBoundingClientRect() : { width: 0, height: 0 };
+  if (!canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  const winW = window.innerWidth;
+  const winH = window.innerHeight;
+
   layoutOverlay.textContent = [
-    `window  ${window.innerWidth} x ${window.innerHeight}`,
-    `root    ${root ? root.clientWidth : 0} x ${root ? root.clientHeight : 0}`,
-    `canvas  ${Math.round(rect.width)} x ${Math.round(rect.height)}`,
-    `fitted  ${fittedW} x ${fittedH}`,
-    `rasio   ${rect.height ? (rect.width / rect.height).toFixed(3) : '-'}`,
+    `win ${winW}x${winH}  root ${root ? root.clientWidth : 0}x${root ? root.clientHeight : 0}`,
+    `canvas css ${Math.round(rect.width)}x${Math.round(rect.height)} @${Math.round(rect.left)},${Math.round(rect.top)}`,
+    `canvas px  ${canvas.width}x${canvas.height}  dpr ${window.devicePixelRatio || 1}`,
+    `rasio ${rect.height ? (rect.width / rect.height).toFixed(3) : '-'}  fitted ${fittedW}x${fittedH}`,
+    rect.bottom > winH + 1 || rect.right > winW + 1 ? 'KANVAS MELEBIHI JENDELA!' : 'muat di jendela',
   ].join('\n');
+
+  for (const c of corners) {
+    c.el.style.top = `${c.top ? rect.top + 2 : rect.bottom - 28}px`;
+    c.el.style.left = `${c.left ? rect.left + 2 : rect.right - 28}px`;
+  }
 }
 
 function watchCanvasSize() {
