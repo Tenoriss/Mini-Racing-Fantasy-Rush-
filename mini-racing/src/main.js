@@ -66,39 +66,104 @@ const game = new Phaser.Game(config);
 window.__MR_GAME = game;
 
 /**
- * Penjaga ukuran kanvas.
+ * Penjaga ukuran kanvas ("hard fit").
  *
- * Panel preview bisa berubah ukuran sebelum/sesudah game boot, dan kalau kanvas
- * tetap di ukuran lama ia akan terpotong (bawah/kanan kepotong). Jadi kita
- * hitung ulang FIT setiap kali wadahnya berubah — plus beberapa kali di awal.
+ * Kenapa tidak pasrah ke Scale.FIT saja: di panel preview, Phaser sempat
+ * mengukur wadah sebelum panel selesai di-layout, lalu kanvasnya ketinggalan
+ * besar → bagian bawah gambar terpotong.
+ *
+ * Di sini kita ukur sendiri wadahnya tiap beberapa frame dan PAKSA ukuran CSS
+ * kanvas jadi 16:9 yang pas di wadah (pakai !important, jadi tidak bisa ditimpa
+ * Phaser). Karena kotak kanvas selalu 16:9, pemetaan klik mouse tetap akurat.
  */
-let refitQueued = false;
-function refit() {
-  if (refitQueued) return;
-  refitQueued = true;
-  requestAnimationFrame(() => {
-    refitQueued = false;
-    try {
-      // refresh() saja memakai ukuran induk yang di-cache, jadi ukur dulu.
-      if (typeof game.scale.getParentBounds === 'function') game.scale.getParentBounds();
-      game.scale.refresh();
-    } catch (error) {
-      /* game belum siap — abaikan */
-    }
+const BASE_W = GAME.width;
+const BASE_H = GAME.height;
+let fittedW = 0;
+let fittedH = 0;
+let frameTick = 0;
+
+function fitCanvas() {
+  const canvas = game.canvas;
+  const root = document.getElementById('game-root');
+  if (!canvas || !root) return;
+
+  // Ambil yang paling kecil: ukuran wadah DAN ukuran jendela. Kalau wadah
+  // sempat kebaca kegedean (sisa layout lama), kanvas tetap tidak melebihi
+  // jendela — jadi tidak mungkin terpotong.
+  const availW = Math.min(root.clientWidth || window.innerWidth, window.innerWidth);
+  const availH = Math.min(root.clientHeight || window.innerHeight, window.innerHeight);
+  if (!availW || !availH) return;
+
+  const scale = Math.min(availW / BASE_W, availH / BASE_H);
+  const width = Math.max(1, Math.round(BASE_W * scale));
+  const height = Math.max(1, Math.round(BASE_H * scale));
+  if (width === fittedW && height === fittedH) return;
+
+  fittedW = width;
+  fittedH = height;
+  window.__MR_LAYOUT = () => ({
+    window: [window.innerWidth, window.innerHeight],
+    root: [root.clientWidth, root.clientHeight],
+    canvas: [width, height],
+    scale: Number(scale.toFixed(4)),
   });
+  canvas.style.setProperty('width', `${width}px`, 'important');
+  canvas.style.setProperty('height', `${height}px`, 'important');
+  canvas.style.setProperty('margin', '0', 'important');
 }
 
-window.addEventListener('resize', refit);
-window.addEventListener('orientationchange', () => setTimeout(refit, 250));
-document.addEventListener('visibilitychange', refit);
+/* Overlay diagnosa ukuran (tekan F2) — buat memastikan kanvas tidak terpotong. */
+const layoutOverlay = document.createElement('div');
+layoutOverlay.id = 'layout-debug';
+layoutOverlay.style.cssText =
+  'position:fixed;left:6px;top:6px;z-index:99;display:none;padding:5px 8px;border-radius:6px;' +
+  'font:12px/1.4 ui-monospace,monospace;color:#8fe9ff;background:rgba(4,8,18,.78);' +
+  'white-space:pre;pointer-events:none';
+document.body.appendChild(layoutOverlay);
 
-const root = document.getElementById('game-root');
-if (root && window.ResizeObserver) {
-  new ResizeObserver(refit).observe(root);
+let overlayVisible = false;
+window.addEventListener('keydown', (event) => {
+  if (event.key !== 'F2') return;
+  overlayVisible = !overlayVisible;
+  layoutOverlay.style.display = overlayVisible ? 'block' : 'none';
+});
+
+function updateOverlay() {
+  if (!overlayVisible) return;
+  const canvas = game.canvas;
+  const root = document.getElementById('game-root');
+  const rect = canvas ? canvas.getBoundingClientRect() : { width: 0, height: 0 };
+  layoutOverlay.textContent = [
+    `window  ${window.innerWidth} x ${window.innerHeight}`,
+    `root    ${root ? root.clientWidth : 0} x ${root ? root.clientHeight : 0}`,
+    `canvas  ${Math.round(rect.width)} x ${Math.round(rect.height)}`,
+    `fitted  ${fittedW} x ${fittedH}`,
+    `rasio   ${rect.height ? (rect.width / rect.height).toFixed(3) : '-'}`,
+  ].join('\n');
+}
+
+function watchCanvasSize() {
+  fitCanvas();
+  updateOverlay();
+  frameTick += 1;
+  // Cek tiap ~6 frame: cukup responsif untuk panel yang berubah ukuran,
+  // tapi tetap ringan (hanya baca ukuran + tulis kalau berubah).
+  if (frameTick % 6 === 0) fitCanvas();
+  requestAnimationFrame(watchCanvasSize);
+}
+
+window.addEventListener('resize', fitCanvas);
+window.addEventListener('orientationchange', () => setTimeout(fitCanvas, 250));
+document.addEventListener('visibilitychange', fitCanvas);
+
+const rootEl = document.getElementById('game-root');
+if (rootEl && window.ResizeObserver) {
+  new ResizeObserver(fitCanvas).observe(rootEl);
 }
 
 game.events.once('ready', () => {
-  [0, 120, 400, 900, 1800, 3000].forEach((delay) => setTimeout(refit, delay));
+  [0, 120, 400, 900, 1800, 3000].forEach((delay) => setTimeout(fitCanvas, delay));
+  requestAnimationFrame(watchCanvasSize);
 });
 
 window.addEventListener('beforeunload', () => game.destroy(true));
