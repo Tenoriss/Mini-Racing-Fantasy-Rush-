@@ -32,6 +32,22 @@ export const damp = (current, target, speed, dt) =>
   current + (target - current) * (1 - Math.exp(-speed * dt));
 
 /**
+ * Posisi X mobil di layar.
+ *
+ * `centerX` adalah titik tengah jalan di segmen mobil setelah diproyeksikan —
+ * nilainya SUDAH memuat geseran kamera. Jadi mobil hanya perlu digeser sejauh
+ * posisi lateralnya sendiri (`playerX`, -1..1 terhadap setengah lebar jalan).
+ *
+ * @param {number} centerX titik tengah jalan di layar (px)
+ * @param {number} playerX posisi lateral mobil (-1..1 = tepi jalan)
+ * @param {number} roadWidth setengah lebar jalan (satuan dunia)
+ * @param {number} scale skala proyeksi (cameraDepth / playerZ)
+ * @param {number} width lebar kanvas
+ */
+export const spriteScreenX = (centerX, playerX, roadWidth, scale, width) =>
+  centerX + playerX * roadWidth * scale * (width / 2);
+
+/**
  * Proyeksikan titik dunia ke koordinat layar.
  * Mutasi langsung ke `point` (camera & screen) untuk menghindari alokasi per frame.
  */

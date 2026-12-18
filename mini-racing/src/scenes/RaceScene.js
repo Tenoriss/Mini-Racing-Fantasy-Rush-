@@ -35,7 +35,7 @@ import InputManager from '../input/InputManager.js';
 import HUD from '../ui/HUD.js';
 import Speedometer from '../ui/Speedometer.js';
 import NitroBar from '../ui/NitroBar.js';
-import { clamp, exponentialFog, lerp, mixColor } from '../utils/MathUtils.js';
+import { clamp, exponentialFog, lerp, mixColor, spriteScreenX } from '../utils/MathUtils.js';
 import { getBestLap, setBestLap } from '../utils/StorageUtils.js';
 
 const DECOR_WORLD_HEIGHT = 620;
@@ -337,7 +337,7 @@ export default class RaceScene extends Phaser.Scene {
     this.renderRoad(result);
     this.renderCheckpoints(result);
     this.renderDecor(result);
-    this.renderPlayer(result, view);
+    this.renderPlayer(result);
     this.updateParallax(dt, segment);
 
     this.effects.update(dt, {
@@ -615,16 +615,19 @@ export default class RaceScene extends Phaser.Scene {
     }
   }
 
-  renderPlayer(result, view) {
+  renderPlayer(result) {
     const segment = result.playerSegment;
     const frac = result.playerPercent;
     const centerX = lerp(segment.p1.screen.x, segment.p2.screen.x, frac);
     const groundY = lerp(segment.p1.screen.y, segment.p2.screen.y, frac);
 
     const scale = this.camera.cameraDepth / this.camera.playerZ;
-    const residual = this.player.x * ROAD.roadWidth - view.cameraX;
-    const x = centerX + residual * scale * (GAME.width / 2);
-    const y = groundY + 6 + this.camera.bob * 0.7;
+    // `centerX` sudah memuat geseran kamera (cameraX) dari proyeksi segmen.
+    // Jadi mobil cukup digeser sebesar posisi lateralnya SENDIRI di jalan —
+    // kalau cameraX ikut dikurangkan lagi, mobil bergeser dua kali dan
+    // arahnya jadi terbalik (mobil di kanan tampil di kiri layar).
+    const x = spriteScreenX(centerX, this.player.x, ROAD.roadWidth, scale, GAME.width);
+    const y = Math.min(groundY + 6 + this.camera.bob * 0.7, GAME.height - 2);
 
     this.playerSprite.setTexture(this.player.frameKey);
     this.playerSprite.setPosition(x, y);

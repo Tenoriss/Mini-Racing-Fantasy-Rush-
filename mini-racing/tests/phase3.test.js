@@ -147,3 +147,24 @@ test('RoadSystem tetap jalan tanpa palet (fallback aman)', () => {
   assert.ok(road.colors[0].road > 0);
   assert.ok(road.colors[0].rumble > 0);
 });
+
+/* --------------------- posisi mobil di layar ---------------------- */
+
+test('spriteScreenX: mobil ikut bergeser searah dengan posisinya di jalan', async () => {
+  const { spriteScreenX } = await import('../src/utils/MathUtils.js');
+  const roadWidth = 2000;
+  const scale = 0.001; // kira-kira skala proyeksi di belakang mobil
+  const width = 1280;
+  const center = 640;
+
+  // Di tengah jalan -> tepat di titik tengah.
+  assert.equal(spriteScreenX(center, 0, roadWidth, scale, width), center);
+
+  // Ke kanan -> bertambah, ke kiri -> berkurang (regresi: dulu terbalik).
+  const right = spriteScreenX(center, 0.6, roadWidth, scale, width);
+  const left = spriteScreenX(center, -0.6, roadWidth, scale, width);
+  assert.ok(right > center, 'mobil di kanan harus tampil di kanan titik tengah');
+  assert.ok(left < center, 'mobil di kiri harus tampil di kiri titik tengah');
+  assert.equal(Math.round(right - center), Math.round(0.6 * roadWidth * scale * (width / 2)));
+  assert.equal(Math.round(center - left), Math.round(0.6 * roadWidth * scale * (width / 2)));
+});
