@@ -94,14 +94,14 @@ export default class HUD {
     this.hint = this.scene.add
       .text(
       GAME.width / 2,
-      GAME.height - 34,
+      122,
       'W / ↑ GAS    S / ↓ REM    A D / ← → BELOK    SPASI NITRO    SHIFT DRIFT',
       {
         fontFamily: `"${FONTS.body}", sans-serif`,
-        fontSize: '17px',
+        fontSize: '16px',
         fontStyle: '600',
         color: 'rgba(234,247,255,0.85)',
-        backgroundColor: 'rgba(5,7,15,0.45)',
+        backgroundColor: 'rgba(5,7,15,0.55)',
         padding: { x: 14, y: 6 },
       },
     )

@@ -633,7 +633,9 @@ export default class RaceScene extends Phaser.Scene {
     // kalau cameraX ikut dikurangkan lagi, mobil bergeser dua kali dan
     // arahnya jadi terbalik (mobil di kanan tampil di kiri layar).
     const x = spriteScreenX(centerX, this.player.x, ROAD.roadWidth, scale, GAME.width);
-    const y = Math.min(groundY + 6 + this.camera.bob * 0.7, GAME.height - 2);
+    // Titik tumpu mobil ditaruh ~10 px di atas tepi bawah supaya roda & bayangan
+    // tidak terpotong bingkai (dulu mobil "tenggelam" di dasar layar).
+    const y = Math.min(groundY - 10 + this.camera.bob * 0.7, GAME.height - 12);
 
     this.playerSprite.setPosition(x, y);
     this.playerSprite.setRotation(this.player.visualTilt);
