@@ -52,6 +52,13 @@ body {
 
 #game-root canvas {
   display: block;
+  /* Jaring pengaman: kalau ukuran kanvas meleset dari wadahnya, jangan sampai
+     terpotong — biarkan mengecil (bukan terpotong) di dalam wadah. */
+  max-width: 100%;
+  max-height: 100%;
+  /* Kalau wadahnya lebih pendek dari kanvas, gambar diskalakan utuh di dalam
+     kotak (letterbox) — bukan melar, bukan terpotong. */
+  object-fit: contain;
   box-shadow:
     0 0 0 1px rgba(53, 227, 255, 0.18),
     0 0 60px rgba(53, 227, 255, 0.12),
