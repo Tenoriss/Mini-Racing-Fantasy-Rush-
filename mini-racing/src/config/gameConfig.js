@@ -41,6 +41,32 @@ export const PHYSICS = {
   offRoadLimit: 0.24, // di bawah ini tidak melambat lagi walau keluar aspal
   steerRate: 2.0, // lintang penuh kiri-kanan per detik pada kecepatan maks
   offRoadBounce: 0.35,
+  driftSteerBonus: 0.6, // setir lebih responsif saat drift
+  driftDrag: 0.18, // kecepatan turun sedikit saat drift
+  driftCentrifugal: 0.72, // gaya keluar tikungan berkurang saat drift
+};
+
+/** Sistem nitro (NOS). */
+export const NITRO = {
+  capacity: 100,
+  drainPerSecond: 33, // penuh -> habis dalam ~3 detik
+  regenPerSecond: 4.5, // isi ulang lambat saat tidak dipakai
+  driftRegenPerSecond: 17, // mengisi lebih cepat saat drift
+  minToResume: 12, // setelah habis, harus terisi dulu sebelum bisa dipakai lagi
+  boostMultiplier: 1.38, // batas kecepatan saat nitro
+  boostAccel: 2.0, // akselerasi dilipatgandakan
+  startAmount: 100,
+};
+
+/** Drift. */
+export const DRIFT = {
+  minSpeedPercent: 0.3, // minimal 30% kecepatan maksimum
+  minSteer: 0.15,
+};
+
+/** Gerbang checkpoint. */
+export const CHECKPOINT = {
+  refill: 22, // nitro yang didapat setiap melewati gerbang
 };
 
 export const TRACK = {
@@ -57,7 +83,7 @@ export const CAR_STATS = {
   skyRider: {
     id: 'sky-rider',
     name: 'SKY RIDER',
-    maxSpeedKmh: 320,
+    maxSpeedKmh: 320, // tanpa nitro; dengan nitro bisa mencapai ~440
     accelerationMul: 1.0,
     brakingMul: 1.0,
     steeringMul: 1.0,
@@ -71,6 +97,8 @@ export const CONTROLS = {
   brake: ['S', 'DOWN'],
   steerLeft: ['A', 'LEFT'],
   steerRight: ['D', 'RIGHT'],
+  nitro: ['SPACE'],
+  drift: ['SHIFT'],
 };
 
 /** Palet warna (angka hex untuk Phaser Graphics). */

@@ -693,5 +693,158 @@ drawDecorPillar();
 drawDecorPalm();
 drawDecorBanner();
 
+
+/* ------------------------------------------------------------------ */
+/* EFEK & GERBANG                                                      */
+/* ------------------------------------------------------------------ */
+
+function drawCheckpointGate() {
+  const W = 1200;
+  const H = 420;
+  const { canvas, ctx } = makeCanvas(W, H);
+
+  const postGradient = ctx.createLinearGradient(0, 60, 0, H);
+  postGradient.addColorStop(0, '#2b3a63');
+  postGradient.addColorStop(1, '#0a1020');
+
+  for (const side of [0, 1]) {
+    const x = side === 0 ? 34 : W - 34 - 76;
+    ctx.fillStyle = postGradient;
+    roundedRect(ctx, x, 70, 76, H - 70, 10);
+    ctx.fill();
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(53,227,255,0.9)';
+    ctx.shadowBlur = 22;
+    ctx.strokeStyle = 'rgba(90,240,255,0.95)';
+    ctx.lineWidth = 3;
+    roundedRect(ctx, x + 6, 76, 64, H - 82, 8);
+    ctx.stroke();
+    ctx.restore();
+
+    // pijakan
+    ctx.fillStyle = '#111a2c';
+    ctx.beginPath();
+    ctx.ellipse(x + 38, H - 8, 58, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // balok atas
+  const beam = ctx.createLinearGradient(0, 20, 0, 100);
+  beam.addColorStop(0, '#3a2050');
+  beam.addColorStop(0.5, '#5a1f4a');
+  beam.addColorStop(1, '#1a1024');
+  ctx.fillStyle = beam;
+  polygon(ctx, [
+    [20, 96],
+    [W - 20, 96],
+    [W - 60, 34],
+    [60, 34],
+  ]);
+  ctx.fill();
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,63,150,0.9)';
+  ctx.shadowBlur = 26;
+  ctx.strokeStyle = 'rgba(255,80,166,0.95)';
+  ctx.lineWidth = 4;
+  polygon(ctx, [
+    [20, 96],
+    [W - 20, 96],
+    [W - 60, 34],
+    [60, 34],
+  ]);
+  ctx.stroke();
+  ctx.restore();
+
+  // lampu sorot di palang
+  for (let i = 0; i < 9; i += 1) {
+    const x = 140 + i * 115;
+    ctx.save();
+    ctx.shadowColor = 'rgba(120,245,255,0.95)';
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = '#d6fbff';
+    roundedRect(ctx, x, 58, 42, 10, 5);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // chevron penanda di pilar
+  for (let i = 0; i < 6; i += 1) {
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(53,227,255,0.85)' : 'rgba(255,63,150,0.75)';
+    ctx.fillRect(46, 130 + i * 46, 10, 24);
+    ctx.fillRect(W - 56, 130 + i * 46, 10, 24);
+  }
+
+  save(canvas, 'environment/checkpoint_gate.png');
+}
+
+function drawFxGlow() {
+  const S = 128;
+  const { canvas, ctx } = makeCanvas(S, S);
+  const gradient = ctx.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+  gradient.addColorStop(0, 'rgba(255,255,255,1)');
+  gradient.addColorStop(0.28, 'rgba(190,250,255,0.85)');
+  gradient.addColorStop(0.6, 'rgba(90,210,255,0.32)');
+  gradient.addColorStop(1, 'rgba(60,140,255,0)');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, S, S);
+  save(canvas, 'cars/fx_glow.png');
+}
+
+function drawFxParticle() {
+  const S = 64;
+  const { canvas, ctx } = makeCanvas(S, S);
+  const gradient = ctx.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+  gradient.addColorStop(0, 'rgba(255,255,255,0.95)');
+  gradient.addColorStop(0.45, 'rgba(255,255,255,0.45)');
+  gradient.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, S, S);
+  save(canvas, 'cars/fx_particle.png');
+}
+
+function drawFxSpeedlines() {
+  const W = 1280;
+  const H = 720;
+  const { canvas, ctx } = makeCanvas(W, H);
+  const cx = W / 2;
+  const cy = H / 2 - 40;
+  const random = seededRandom(555);
+
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 150; i += 1) {
+    const angle = random() * Math.PI * 2;
+    const start = 250 + random() * 380;
+    const length = 90 + random() * 240;
+    const alpha = 0.05 + random() * 0.22;
+    const width = 0.8 + random() * 2.2;
+
+    const gradient = ctx.createLinearGradient(
+      cx + Math.cos(angle) * start,
+      cy + Math.sin(angle) * start,
+      cx + Math.cos(angle) * (start + length),
+      cy + Math.sin(angle) * (start + length),
+    );
+    gradient.addColorStop(0, `rgba(200,240,255,0)`);
+    gradient.addColorStop(0.4, `rgba(210,245,255,${alpha.toFixed(3)})`);
+    gradient.addColorStop(1, `rgba(190,230,255,0)`);
+
+    ctx.strokeStyle = gradient;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(angle) * start, cy + Math.sin(angle) * start);
+    ctx.lineTo(cx + Math.cos(angle) * (start + length), cy + Math.sin(angle) * (start + length));
+    ctx.stroke();
+  }
+
+  save(canvas, 'environment/fx_speedlines.png');
+}
+
+drawCheckpointGate();
+drawFxGlow();
+drawFxParticle();
+drawFxSpeedlines();
+
 console.log(`Selesai: ${written.length} aset ditulis ke public/assets/`);
 for (const line of written) console.log(`  - ${line}`);

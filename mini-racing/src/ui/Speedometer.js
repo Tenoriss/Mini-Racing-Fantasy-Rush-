@@ -12,10 +12,11 @@ const SWEEP_DEG = 260;
 const toRad = (deg) => (deg * Math.PI) / 180;
 
 export default class Speedometer {
-  constructor(scene, x, y, { radius = 112, maxKmh = 320 } = {}) {
+  constructor(scene, x, y, { radius = 112, maxKmh = 320, redlineStart = 320 } = {}) {
     this.scene = scene;
     this.radius = radius;
     this.maxKmh = maxKmh;
+    this.redlineStart = redlineStart;
     this.displayKmh = 0;
     this.angle = START_DEG;
 
@@ -65,12 +66,29 @@ export default class Speedometer {
     g.arc(0, 0, r - 26, toRad(START_DEG), toRad(START_DEG + SWEEP_DEG), false);
     g.strokePath();
 
-    const steps = 16; // 0..320 per 20 km/jam
+    // Zona redline (di atas kecepatan normal tanpa nitro)
+    const redlineRatio = Math.min(1, this.redlineStart / this.maxKmh);
+    if (redlineRatio < 1) {
+      g.lineStyle(3, 0xff3f96, 0.55);
+      g.beginPath();
+      g.arc(
+        0,
+        0,
+        r - 26,
+        toRad(START_DEG + SWEEP_DEG * redlineRatio),
+        toRad(START_DEG + SWEEP_DEG),
+        false,
+      );
+      g.strokePath();
+    }
+
+    const steps = Math.round(this.maxKmh / 20);
+    const majorEvery = 5;
     for (let i = 0; i <= steps; i += 1) {
       const ratio = i / steps;
       const deg = START_DEG + SWEEP_DEG * ratio;
       const rad = toRad(deg);
-      const major = i % 4 === 0;
+      const major = i % majorEvery === 0;
       const inner = major ? r - 30 : r - 18;
       const outer = r - 4;
 
@@ -84,7 +102,7 @@ export default class Speedometer {
         const labelRadius = r - 50;
         this.container.add(
           this.scene.add
-            .text(Math.cos(rad) * labelRadius, Math.sin(rad) * labelRadius, String(i * 20), {
+            .text(Math.cos(rad) * labelRadius, Math.sin(rad) * labelRadius, String(i * (this.maxKmh / steps)), {
               fontFamily: `"${FONTS.body}", sans-serif`,
               fontSize: '13px',
               fontStyle: '600',

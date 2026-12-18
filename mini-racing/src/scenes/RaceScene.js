@@ -3,28 +3,45 @@
  * dan memperbarui HUD.
  *
  * Urutan satu frame:
- *   1. baca input, update fisika mobil
- *   2. update kamera (posisi, follow lateral, getaran)
- *   3. proyeksikan segmen jalan
- *   4. gambar jalan -> dekorasi -> mobil -> HUD
+ *   1. baca input -> update NitroSystem
+ *   2. update fisika mobil (PlayerCar)
+ *   3. CollisionSystem (aspal licin, tabrakan dekorasi)
+ *   4. update kamera (posisi, follow lateral, getaran)
+ *   5. proyeksikan segmen jalan
+ *   6. gambar jalan -> gerbang -> dekorasi -> mobil -> efek -> HUD
  */
 
 import Phaser from 'phaser';
-import { CAR_STATS, GAME, HORIZON_Y, PALETTE, ROAD, TRACK } from '../config/gameConfig.js';
+import {
+  CAR_STATS,
+  CHECKPOINT,
+  GAME,
+  HORIZON_Y,
+  NITRO,
+  PALETTE,
+  ROAD,
+  TRACK,
+} from '../config/gameConfig.js';
 import { buildTrack } from '../systems/TrackSystem.js';
 import RoadSystem, { COLOR_BANDS } from '../systems/RoadSystem.js';
 import CameraSystem from '../systems/CameraSystem.js';
+import NitroSystem from '../systems/NitroSystem.js';
+import CollisionSystem from '../systems/CollisionSystem.js';
+import EffectsSystem from '../systems/EffectsSystem.js';
 import PlayerCar from '../entities/PlayerCar.js';
 import InputManager from '../input/InputManager.js';
 import HUD from '../ui/HUD.js';
 import Speedometer from '../ui/Speedometer.js';
+import NitroBar from '../ui/NitroBar.js';
 import { clamp, exponentialFog, lerp, mixColor } from '../utils/MathUtils.js';
 import { getBestLap, setBestLap } from '../utils/StorageUtils.js';
 
 const DECOR_WORLD_HEIGHT = 620;
 const DECOR_POOL_SIZE = 72;
+const GATE_POOL_SIZE = 3;
 const SKY_LAYER_H = 336;
 const TREE_LAYER_H = 240;
+const GAUGE_MAX = Math.round((CAR_STATS.skyRider.maxSpeedKmh * NITRO.boostMultiplier) / 20) * 20;
 
 export default class RaceScene extends Phaser.Scene {
   constructor() {
@@ -36,7 +53,10 @@ export default class RaceScene extends Phaser.Scene {
     this.road = new RoadSystem(this.track);
     this.camera = new CameraSystem(GAME.width, GAME.height);
     this.player = new PlayerCar(CAR_STATS.skyRider);
+    this.nitro = new NitroSystem();
+    this.collisions = new CollisionSystem();
     this.inputManager = new InputManager(this);
+    this.effects = new EffectsSystem(this);
 
     this.trackLength = this.road.trackLength;
     this.raceTime = 0;
@@ -48,6 +68,8 @@ export default class RaceScene extends Phaser.Scene {
     this.finished = false;
     this.parallaxHill = 0;
     this.parallaxTree = 0;
+    this.checkpointDone = this.road.checkpoints.map(() => false);
+    this.lastNoticeAt = -999;
 
     this._pts = [
       { x: 0, y: 0 },
@@ -60,6 +82,7 @@ export default class RaceScene extends Phaser.Scene {
     this.createBackground();
     this.createRoadLayer();
     this.createDecorPool();
+    this.createGatePool();
     this.createPlayerSprite();
     this.createUi();
 
@@ -142,6 +165,18 @@ export default class RaceScene extends Phaser.Scene {
     }
   }
 
+  createGatePool() {
+    this.gatePool = [];
+    for (let i = 0; i < GATE_POOL_SIZE; i += 1) {
+      const image = this.add
+        .image(0, 0, 'checkpoint_gate')
+        .setOrigin(0.5, 1)
+        .setDepth(52)
+        .setVisible(false);
+      this.gatePool.push(image);
+    }
+  }
+
   createPlayerSprite() {
     const scale = this.camera.cameraDepth / this.camera.playerZ;
     const width = ROAD.carWorldWidth * scale * (GAME.width / 2);
@@ -159,8 +194,10 @@ export default class RaceScene extends Phaser.Scene {
     this.hud = new HUD(this);
     this.speedo = new Speedometer(this, GAME.width - 128, GAME.height - 118, {
       radius: 104,
-      maxKmh: CAR_STATS.skyRider.maxSpeedKmh,
+      maxKmh: GAUGE_MAX,
+      redlineStart: CAR_STATS.skyRider.maxSpeedKmh,
     });
+    this.nitroBar = new NitroBar(this, 1002, 502, 30, 180);
   }
 
   hideBootOverlay() {
@@ -179,8 +216,14 @@ export default class RaceScene extends Phaser.Scene {
         z: Math.round(this.player.z),
         lap: this.lap,
         time: Number(this.raceTime.toFixed(2)),
+        nitro: Number(this.nitro.amount.toFixed(1)),
+        nitroActive: this.nitro.active,
+        drifting: this.player.drifting,
+        offRoad: this.player.offRoad,
+        speed: Math.round(this.player.speed),
         visibleSegments: this.road.visibleCount,
         decorDrawn: this.decorPool.reduce((total, d) => total + (d.visible ? 1 : 0), 0),
+        checkpoints: this.checkpointDone.filter(Boolean).length,
         finished: this.finished,
         started: this.started,
       }),
@@ -201,19 +244,45 @@ export default class RaceScene extends Phaser.Scene {
 
     const rawInput = this.inputManager.getState();
     const input = this.finished
-      ? { throttle: false, brake: false, steer: rawInput.steer }
+      ? { throttle: false, brake: false, steer: rawInput.steer, nitro: false, drift: rawInput.drift }
       : rawInput;
 
-    if (rawInput.throttle) this.hud.hideHint();
+    if (rawInput.throttle || rawInput.nitro) this.hud.hideHint();
 
     const segment = this.road.findSegment(this.player.z);
-    const events = this.player.update(dt, input, segment, this.trackLength);
 
+    // --- Nitro ---
+    this.nitro.update(dt, {
+      wantsNitro: Boolean(input.nitro),
+      drifting: this.player.drifting,
+      moving: this.player.speed > this.player.maxSpeed * 0.1,
+    });
+
+    // --- Fisika ---
+    this.player.update(dt, input, segment, this.trackLength, {
+      boost: this.nitro.boostMultiplier,
+    });
+
+    // --- Tabrakan & aspal licin ---
+    const collisions = this.collisions.resolve(
+      dt,
+      this.player,
+      this.road.findSegment(this.player.z),
+    );
+
+    if (collisions.hit) {
+      this.onCrash(collisions.hitStrength);
+    }
+
+    // --- Waktu, checkpoint, lap ---
     if (!this.started && this.player.speed > 0) this.started = true;
     if (this.started && !this.finished) this.raceTime += dt;
 
-    if (events.lapComplete && this.started && !this.finished) this.handleLapComplete();
+    this.checkCheckpoints(this.player.previousZ, this.player.z);
 
+    if (this.player.lapComplete && this.started && !this.finished) this.handleLapComplete();
+
+    // --- Kamera & render ---
     const playerY = this.road.elevationAt(this.player.z);
     this.player.y = playerY;
 
@@ -227,9 +296,21 @@ export default class RaceScene extends Phaser.Scene {
     const result = this.road.project(view);
 
     this.renderRoad(result);
+    this.renderCheckpoints(result);
     this.renderDecor(result);
     this.renderPlayer(result, view);
     this.updateParallax(dt, segment);
+
+    this.effects.update(dt, {
+      carX: this.playerSprite.x,
+      carY: this.playerSprite.y,
+      carW: this.playerSprite.displayWidth,
+      carH: this.playerSprite.displayHeight,
+      boosting: this.nitro.active,
+      drifting: this.player.drifting,
+      offRoad: this.player.offRoad,
+      speedPercent: this.player.speedPercent,
+    });
 
     this.hud.update({
       lap: this.lap,
@@ -239,6 +320,37 @@ export default class RaceScene extends Phaser.Scene {
       bestLap: this.bestLap,
     });
     this.speedo.update(this.player.kmh, dt);
+    this.nitroBar.update(this.nitro.ratio, this.nitro.active, this.nitro.depleted);
+  }
+
+  onCrash(strength) {
+    if (this.raceTime - this.lastNoticeAt < 0.6) return;
+    this.lastNoticeAt = this.raceTime;
+    this.hud.flashNotice('TABRAKAN!', '#ff3f96');
+    this.cameras.main.shake(160, 0.004 + strength * 0.012);
+    this.effects.burst(
+      this.playerSprite.x,
+      this.playerSprite.y - this.playerSprite.displayHeight * 0.35,
+      12,
+      0xffc46b,
+    );
+  }
+
+  checkCheckpoints(from, to) {
+    const list = this.road.checkpoints;
+    for (let i = 0; i < list.length; i += 1) {
+      if (this.checkpointDone[i]) continue;
+      const z = list[i].index * this.road.segmentLength;
+      const crossed = to >= from ? z > from && z <= to : z > from || z <= to;
+      if (!crossed) continue;
+
+      this.checkpointDone[i] = true;
+      this.nitro.add(CHECKPOINT.refill);
+      this.hud.flashNotice(
+        `CHECKPOINT ${i + 1}/${list.length}   +${CHECKPOINT.refill} NITRO`,
+        '#35e3ff',
+      );
+    }
   }
 
   restartRace() {
@@ -252,6 +364,7 @@ export default class RaceScene extends Phaser.Scene {
     const isRecord = setBestLap(TRACK.id, lapTime);
     this.bestLap = getBestLap(TRACK.id);
     this.lapStart = this.raceTime;
+    this.checkpointDone.fill(false);
 
     this.hud.flashLap(this.lap, lapTime, isRecord);
 
@@ -353,6 +466,40 @@ export default class RaceScene extends Phaser.Scene {
     }
   }
 
+  /** Gerbang checkpoint: lebarnya mengikuti lebar jalan di layar. */
+  renderCheckpoints(result) {
+    let slot = 0;
+    const list = this.road.checkpoints;
+    const total = this.road.segments.length;
+
+    for (const checkpoint of list) {
+      if (slot >= this.gatePool.length) break;
+
+      const delta = (checkpoint.index - result.baseIndex + total) % total;
+      if (delta >= ROAD.drawDistance) continue;
+
+      const screen = checkpoint.p1.screen;
+      if (!(screen.scale > 0) || !(screen.w > 0)) continue;
+
+      const width = screen.w * 2 * 1.04;
+      if (width < 12) continue;
+
+      const height = width * (420 / 1200);
+      const alpha = clamp(1 - (1 - exponentialFog(delta / ROAD.drawDistance, 3)) * 0.9, 0, 1);
+
+      const image = this.gatePool[slot];
+      image.setVisible(true);
+      image.setPosition(screen.x, screen.y);
+      image.setDisplaySize(width, height);
+      image.setAlpha(alpha);
+      slot += 1;
+    }
+
+    for (let i = slot; i < this.gatePool.length; i += 1) {
+      if (this.gatePool[i].visible) this.gatePool[i].setVisible(false);
+    }
+  }
+
   decorSize(key) {
     let size = this.decorSizeCache.get(key);
     if (!size) {
@@ -365,19 +512,28 @@ export default class RaceScene extends Phaser.Scene {
 
   renderDecor(result) {
     let slot = 0;
-    const segments = result.segments;
+    const segments = result.spriteSegments || result.segments;
+    const maxCount = result.spriteCount ?? result.count;
     const halfW = GAME.width / 2;
-    const maxCount = result.count;
 
     for (let i = maxCount - 1; i >= 0; i -= 1) {
       const segment = segments[i];
       if (segment.sprites.length === 0) continue;
 
       const screen = segment.p1.screen;
-      const alpha = clamp(1 - (1 - exponentialFog(i / Math.max(1, maxCount - 1), 3.0)) * 0.95, 0, 1);
+      if (!(screen.scale > 0)) continue;
+
+      // Memudar bila dasar dekorasi tertutup bukit di depannya.
+      const belowClip = screen.y - segment.clip;
+      const clipFade = clamp(1 - belowClip / 120, 0, 1);
+      if (clipFade <= 0) continue;
+
+      const fogFade = 1 - (1 - exponentialFog(i / Math.max(1, maxCount - 1), 3)) * 0.95;
+      const alpha = clamp(fogFade * clipFade, 0, 1);
 
       for (const sprite of segment.sprites) {
         if (slot >= this.decorPool.length) break;
+        if (sprite.key === 'checkpoint_gate') continue;
 
         const height = DECOR_WORLD_HEIGHT * screen.scale * halfW;
         if (height < 3) continue;
@@ -414,7 +570,7 @@ export default class RaceScene extends Phaser.Scene {
 
     this.playerSprite.setTexture(this.player.frameKey);
     this.playerSprite.setPosition(x, y);
-    this.playerSprite.setRotation(this.player.steer * 0.03);
+    this.playerSprite.setRotation(this.player.visualTilt);
   }
 
   updateParallax(dt, segment) {

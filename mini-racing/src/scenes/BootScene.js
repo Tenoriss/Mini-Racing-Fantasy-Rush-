@@ -20,6 +20,10 @@ const IMAGES = {
   decor_pillar: 'assets/environment/decor_pillar.png',
   decor_palm: 'assets/environment/decor_palm.png',
   decor_banner: 'assets/environment/decor_banner.png',
+  checkpoint_gate: 'assets/environment/checkpoint_gate.png',
+  fx_glow: 'assets/cars/fx_glow.png',
+  fx_particle: 'assets/cars/fx_particle.png',
+  fx_speedlines: 'assets/environment/fx_speedlines.png',
 };
 
 const FONT_PROBES = [

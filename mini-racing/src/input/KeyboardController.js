@@ -11,7 +11,7 @@ export default class KeyboardController {
   constructor(scene) {
     this.id = 'keyboard';
     this.connected = true;
-    this.state = { throttle: false, brake: false, steer: 0 };
+    this.state = { throttle: false, brake: false, steer: 0, nitro: false, drift: false };
 
     const keyboard = scene.input.keyboard;
     const KeyCodes = Phaser.Input.Keyboard.KeyCodes;
@@ -31,6 +31,8 @@ export default class KeyboardController {
     state.throttle = this.isDown('throttle');
     state.brake = this.isDown('brake');
     state.steer = (this.isDown('steerRight') ? 1 : 0) - (this.isDown('steerLeft') ? 1 : 0);
+    state.nitro = this.isDown('nitro');
+    state.drift = this.isDown('drift');
     return state;
   }
 

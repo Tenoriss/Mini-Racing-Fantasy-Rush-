@@ -32,6 +32,7 @@ export default class HUD {
     this.buildTrackTag();
     this.buildHint();
     this.buildLapFlash();
+    this.buildNotice();
     this.buildFinishPanel();
   }
 
@@ -91,14 +92,19 @@ export default class HUD {
 
   buildHint() {
     this.hint = this.scene.add
-      .text(GAME.width / 2, GAME.height - 34, 'W / ↑ GAS     S / ↓ REM     A D / ← → BELOK', {
+      .text(
+      GAME.width / 2,
+      GAME.height - 34,
+      'W / ↑ GAS    S / ↓ REM    A D / ← → BELOK    SPASI NITRO    SHIFT DRIFT',
+      {
         fontFamily: `"${FONTS.body}", sans-serif`,
         fontSize: '17px',
         fontStyle: '600',
         color: 'rgba(234,247,255,0.85)',
         backgroundColor: 'rgba(5,7,15,0.45)',
         padding: { x: 14, y: 6 },
-      })
+      },
+    )
       .setOrigin(0.5);
     this.root.add(this.hint);
   }
@@ -114,6 +120,34 @@ export default class HUD {
       .setOrigin(0.5)
       .setAlpha(0);
     this.root.add(this.lapFlash);
+  }
+
+  buildNotice() {
+    this.notice = this.scene.add
+      .text(GAME.width / 2, 208, '', {
+        fontFamily: `"${FONTS.body}", sans-serif`,
+        fontSize: '20px',
+        fontStyle: '700',
+        color: '#35e3ff',
+      })
+      .setOrigin(0.5)
+      .setAlpha(0);
+    this.root.add(this.notice);
+  }
+
+  /** Pesan singkat di tengah atas (checkpoint, tabrakan, dsb). */
+  flashNotice(text, color = '#35e3ff') {
+    this.notice.setText(text);
+    this.notice.setColor(color);
+    this.notice.setAlpha(1);
+    this.scene.tweens.killTweensOf(this.notice);
+    this.scene.tweens.add({
+      targets: this.notice,
+      alpha: 0,
+      delay: 1100,
+      duration: 600,
+      ease: 'Sine.easeIn',
+    });
   }
 
   buildFinishPanel() {

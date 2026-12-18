@@ -20,6 +20,7 @@ export class TrackBuilder {
     this.segmentLength = segmentLength;
     this.segments = [];
     this.decor = [];
+    this.checkpoints = [];
   }
 
   get lastY() {
@@ -104,10 +105,17 @@ export class TrackBuilder {
     }
   }
 
+  /** Tandai segmen sebagai gerbang checkpoint (fraksi 0..1 dari panjang trek). */
+  addCheckpoints(fractions) {
+    const total = this.segments.length;
+    this.checkpoints = fractions.map((fraction) => Math.floor(total * fraction));
+  }
+
   build() {
     return {
       segments: this.segments,
       decor: this.decor,
+      checkpoints: this.checkpoints,
       length: this.segments.length * this.segmentLength,
       segmentLength: this.segmentLength,
     };
@@ -137,6 +145,7 @@ export function buildSkyIsland() {
   track.addSCurves();
   track.addDownhillToEnd();
 
+  track.addCheckpoints([0.25, 0.5, 0.75]);
   track.scatterDecor({ seed: 20241216 });
   return track.build();
 }

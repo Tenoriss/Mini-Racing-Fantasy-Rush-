@@ -2,13 +2,11 @@
  * PlayerCar — state & fisika mobil pemain.
  *
  * Tidak menyentuh Phaser sama sekali: hanya angka posisi/kecepatan.
- * Scene yang membaca state ini untuk menggambar sprite-nya.
+ * Tabrakan & aspal licin ditangani CollisionSystem, nitro oleh NitroSystem.
  */
 
-import { PHYSICS, ROAD } from '../config/gameConfig.js';
-import { clamp, damp, increase, overlap } from '../utils/MathUtils.js';
-
-const DECOR_WIDTH = 0.4; // lebar tabrakan dekorasi dalam satuan offset jalan
+import { DRIFT, NITRO, PHYSICS, ROAD } from '../config/gameConfig.js';
+import { clamp, damp, increase } from '../utils/MathUtils.js';
 
 export default class PlayerCar {
   constructor(stats) {
@@ -16,30 +14,31 @@ export default class PlayerCar {
     this.maxSpeed = ROAD.baseSpeed;
     this.playerWidth = ROAD.carWorldWidth / ROAD.roadWidth;
 
-    this.events = { offRoad: false, hit: false, lapComplete: false };
-
     this.reset(0, 0);
   }
 
   reset(z = 0, y = 0) {
     this.x = 0;
     this.z = z;
+    this.previousZ = z;
     this.y = y;
     this.speed = 0;
     this.steer = 0;
     this.steerInput = 0;
     this.offRoad = false;
-    this.events.offRoad = false;
-    this.events.hit = false;
-    this.events.lapComplete = false;
+    this.drifting = false;
+    this.driftAmount = 0;
+    this.boost = 1;
+    this.lapComplete = false;
   }
 
+  /** Persentase kecepatan terhadap batas normal (bisa >1 saat nitro). */
   get speedPercent() {
-    return clamp(this.speed / this.maxSpeed, 0, 1);
+    return clamp(this.speed / this.maxSpeed, 0, 1.4);
   }
 
   get kmh() {
-    return Math.round(this.speedPercent * this.stats.maxSpeedKmh);
+    return Math.round((this.speed / this.maxSpeed) * this.stats.maxSpeedKmh);
   }
 
   get frameKey() {
@@ -48,63 +47,74 @@ export default class PlayerCar {
     return 'player_straight';
   }
 
+  /** Rotasi visual mobil (lebih dramatis saat drift). */
+  get visualTilt() {
+    return this.steer * (0.03 + this.driftAmount * 0.11);
+  }
+
   /**
    * @param {number} dt detik
-   * @param {{throttle:boolean,brake:boolean,steer:number}} input
+   * @param {{throttle:boolean,brake:boolean,steer:number,drift:boolean}} input
    * @param {object} segment segmen jalan tempat mobil berada
    * @param {number} trackLength panjang total trek
+   * @param {{boost:number}} modifiers boost = pengali kecepatan dari nitro
    */
-  update(dt, input, segment, trackLength) {
-    const events = this.events;
-    events.offRoad = false;
-    events.hit = false;
-    events.lapComplete = false;
+  update(dt, input, segment, trackLength, modifiers = {}) {
+    this.boost = modifiers.boost ?? 1;
+    const speedLimit = this.maxSpeed * this.boost;
 
+    // --- Drift ---
+    const wantsDrift =
+      Boolean(input.drift) &&
+      Math.abs(input.steer) >= DRIFT.minSteer &&
+      this.speed > this.maxSpeed * DRIFT.minSpeedPercent &&
+      !this.offRoad;
+
+    this.drifting = wantsDrift;
+    this.driftAmount = damp(this.driftAmount, this.drifting ? 1 : 0, this.drifting ? 9 : 5, dt);
+
+    // --- Kemudi ---
     this.steerInput = input.steer;
     this.steer = damp(this.steer, input.steer, 12, dt);
 
-    const speedPercent = this.speedPercent;
-    const steerStep = dt * PHYSICS.steerRate * this.stats.steeringMul * speedPercent;
+    const speedPercent = clamp(this.speed / speedLimit, 0, 1);
+    const grip = 1 + this.driftAmount * PHYSICS.driftSteerBonus;
+    const steerStep = dt * PHYSICS.steerRate * this.stats.steeringMul * speedPercent * grip;
 
-    // Belok
     this.x += input.steer * steerStep;
-    // Gaya sentrifugal: terdorong keluar tikungan
-    this.x -= steerStep * speedPercent * segment.curve * ROAD.centrifugal;
+    // Gaya sentrifugal terdorong keluar tikungan (berkurang saat drift)
+    this.x -=
+      steerStep *
+      speedPercent *
+      segment.curve *
+      ROAD.centrifugal *
+      (1 - this.driftAmount * PHYSICS.driftCentrifugal);
 
-    // Gas / rem / melambat alami
+    // --- Gas / rem / melambat alami ---
     if (input.throttle) {
-      this.speed += this.maxSpeed * PHYSICS.acceleration * this.stats.accelerationMul * dt;
+      const accel =
+        speedLimit *
+        PHYSICS.acceleration *
+        this.stats.accelerationMul *
+        (this.boost > 1 ? NITRO.boostAccel : 1);
+      this.speed += accel * dt;
     } else if (input.brake) {
-      this.speed -= this.maxSpeed * PHYSICS.braking * dt;
+      this.speed -= speedLimit * PHYSICS.braking * dt;
     } else {
-      this.speed -= this.maxSpeed * PHYSICS.coastDecel * dt;
+      this.speed -= speedLimit * PHYSICS.coastDecel * dt;
     }
 
-    // Keluar aspal
-    this.offRoad = Math.abs(this.x) > 1;
-    if (this.offRoad) {
-      if (this.speed > this.maxSpeed * PHYSICS.offRoadLimit) {
-        this.speed -= this.maxSpeed * PHYSICS.offRoadDecel * dt;
-      }
-
-      for (const sprite of segment.sprites) {
-        if (overlap(this.x, this.playerWidth, sprite.offset, DECOR_WIDTH, 0.8)) {
-          this.speed = this.maxSpeed * PHYSICS.offRoadBounce;
-          this.x += sprite.offset > 0 ? -0.06 : 0.06;
-          events.hit = true;
-          break;
-        }
-      }
-      events.offRoad = true;
-    }
+    // Gesekan tambahan saat drift
+    if (this.drifting) this.speed -= speedLimit * PHYSICS.driftDrag * dt;
 
     this.x = clamp(this.x, -2.4, 2.4);
-    this.speed = clamp(this.speed, 0, this.maxSpeed);
+    this.speed = clamp(this.speed, 0, speedLimit);
 
-    const previousZ = this.z;
+    // --- Maju ---
+    this.previousZ = this.z;
     this.z = increase(this.z, dt * this.speed, trackLength);
-    if (this.z < previousZ) events.lapComplete = true;
+    this.lapComplete = this.z < this.previousZ;
 
-    return events;
+    return this.lapComplete;
   }
 }

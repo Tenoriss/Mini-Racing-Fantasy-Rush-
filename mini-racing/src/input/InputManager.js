@@ -11,7 +11,7 @@ import KeyboardController from './KeyboardController.js';
 export default class InputManager {
   constructor(scene) {
     this.controllers = [new KeyboardController(scene)];
-    this.state = { throttle: false, brake: false, steer: 0 };
+    this.state = { throttle: false, brake: false, steer: 0, nitro: false, drift: false };
   }
 
   addController(controller) {
@@ -23,6 +23,8 @@ export default class InputManager {
     const merged = this.state;
     merged.throttle = false;
     merged.brake = false;
+    merged.nitro = false;
+    merged.drift = false;
     let steer = 0;
 
     for (const controller of this.controllers) {
@@ -30,6 +32,8 @@ export default class InputManager {
       const raw = controller.read();
       merged.throttle = merged.throttle || raw.throttle;
       merged.brake = merged.brake || raw.brake;
+      merged.nitro = merged.nitro || raw.nitro;
+      merged.drift = merged.drift || raw.drift;
       steer += raw.steer;
     }
 

@@ -48,14 +48,22 @@ export default class RoadSystem {
       if (segment) segment.sprites.push({ key: item.key, offset: item.offset });
     }
 
+    this.checkpoints = (track.checkpoints || [])
+      .map((index) => this.segments[index])
+      .filter(Boolean);
+
     this.visible = [];
     this.visibleCount = 0;
+    this.spriteSegments = [];
+    this.spriteCount = 0;
     this.playerSegment = this.segments[0];
     this.playerPercent = 0;
 
     // Objek hasil proyeksi dipakai ulang tiap frame (tanpa alokasi baru).
     this._result = {
       segments: this.visible,
+      spriteSegments: this.spriteSegments,
+      spriteCount: 0,
       count: 0,
       playerSegment: this.playerSegment,
       playerPercent: 0,
@@ -108,6 +116,7 @@ export default class RoadSystem {
     let dx = -(baseSegment.curve * basePercent);
     let maxy = height;
     let visibleCount = 0;
+    let spriteCount = 0;
 
     for (let n = 0; n < drawDistance; n += 1) {
       const segment = segments[(baseIndex + n) % count];
@@ -140,6 +149,13 @@ export default class RoadSystem {
       x += dx;
       dx += segment.curve;
 
+      // Dekorasi tetap dikumpulkan walau segmennya terhalang bukit, supaya bisa
+      // memudar perlahan (bukan hilang mendadak) di balik puncak.
+      if (segment.sprites.length > 0 && segment.p1.camera.z > cameraDepth) {
+        this.spriteSegments[spriteCount] = segment;
+        spriteCount += 1;
+      }
+
       // Di belakang kamera / menghadap ke atas / tertutup bukit yang lebih dekat.
       if (segment.p1.camera.z <= cameraDepth) continue;
       if (segment.p2.screen.y >= segment.p1.screen.y) continue;
@@ -152,9 +168,12 @@ export default class RoadSystem {
 
     this.visible.length = visibleCount;
     this.visibleCount = visibleCount;
+    this.spriteSegments.length = spriteCount;
+    this.spriteCount = spriteCount;
 
     const result = this._result;
     result.count = visibleCount;
+    result.spriteCount = spriteCount;
     result.playerSegment = this.playerSegment;
     result.playerPercent = this.playerPercent;
     result.playerY =
